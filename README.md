@@ -1,58 +1,45 @@
-# AeroGate VPN v2.0 (Xray-core Architecture)
+# AeroGate VPN v2.2 (Xray-core Architecture)
 
 Open-source **Xray-core v26.12.31** VPN supporting **VLESS / REALITY / Trojan / VMess / Shadowsocks / SOCKS5 / HTTP** across **7 countries**:
 
-- 🇺🇦 **Ukraine (`UA`)**
-- 🇯🇵 **Japan (`JP`)**
-- 🇺🇸 **United States (`US`)**
-- 🇧🇷 **Brazil (`BR`)**
-- 🇭🇰 **Hong Kong (`HK`)**
-- 🇰🇷 **South Korea (`KR`)**
-- 🇸🇬 **Singapore (`SG`)**
+🇺🇦 **Ukraine (`UA`)** · 🇯🇵 **Japan (`JP`)** · 🇺🇸 **United States (`US`)** · 🇧🇷 **Brazil (`BR`)** · 🇭🇰 **Hong Kong (`HK`)** · 🇰🇷 **South Korea (`KR`)** · 🇸🇬 **Singapore (`SG`)**
 
-### Multi-Language UI (English Default)
-Built-in instant language switcher on both **Android** and **Chrome/Edge Extension**:
-**English** (default) · **中文 (简体)** · **日本語** · **한국어** · **Tiếng Việt** · **Українська** · **Português (BR)**.
+- **Multi-Language UI (English Default)**: Instant switcher for **English**, **中文 (简体)**, **日本語**, **한국어**, **Tiếng Việt**, **Українська**, and **Português (BR)**.
+- **Near-to-Far Ping Sorting**: Automatically measures all 7 countries in ~2 seconds and sorts lowest ping → highest ping.
+- **Steam & Global Top-Up Ready**: Real Xray-core verification against Steam + automatic `UDP/443` QUIC blocking for `store.steampowered.com` and regional portals (e.g. `topup.gryphline.com`).
 
 ---
 
-## Key Features
+## Choose Your Edition
 
-1. **Real Xray-core Engine (No Unstable Open HTTP Proxies)**:
-   - **Android APK**: Embeds **`2dust/AndroidLibXrayLite` (`libv2ray.aar` v26.12.31)** + **`hev-socks5-tunnel` v2.21.0** (`tun2socks` + `mapdns` with full IPv4 + IPv6 routing).
-   - **Chrome & Edge (Windows)**: Manifest V3 extension paired with a lightweight Windows PC Helper wrapping **`XTLS/Xray-core` (`xray.exe` v26.12.31)**.
-   - Automatically blocks `UDP/443` (QUIC) in Xray routing so **Steam (`store.steampowered.com`)**, regional game top-up portals (e.g. **Endfield JP `topup.gryphline.com`**), and Cloudflare sites load cleanly without `ERR_QUIC_PROTOCOL_ERROR`.
-2. **Near-to-Far Ping Sorting + Instant First-Winner Connect**:
-   - Parallel TCP ping sweep across all 7 countries in ~2 seconds, sorted strictly lowest ping → highest ping.
-   - Tapping any country shows an instant 0ms spinner and races lowest-ping nodes with real Xray-core HTTPS verification against Steam, connecting immediately to the first winner.
-3. **Custom Configs & Subscriptions**:
-   - Paste any `vless://`, `trojan://`, `vmess://`, `ss://`, `socks5://`, `http://` link or Subscription URL, and sync custom configs between Android and PC via JSON Export/Import.
+This repository is cleanly split into **2 standalone editions**:
 
----
+### 1. Chrome & Edge Extension (Windows PC) → [`1-Extension-PC/`](1-Extension-PC/)
+- **Download ready-to-run bundle**: **`AeroGateVPN-Extension-Windows.zip`** from [Releases](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases)
+- **Full setup guide**: Read [`1-Extension-PC/READSETUP.md`](1-Extension-PC/READSETUP.md)
+- **Quick start**:
+  1. Double-click **`Run-AeroGate-VPN.bat`** (the only launcher file — starts silently in the background; double-click again to stop).
+  2. Load **`1-Extension-PC/chrome-edge-extension/`** in `chrome://extensions` or `edge://extensions` (Developer mode → Load unpacked).
 
-## Quick Start
-
-### 1. Android
-- Download **`AeroGateVPN-Android.apk`** from [GitHub Releases](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases) (or `dist/AeroGateVPN-Android.apk`).
-- Requires Android 10+ (API 29+), supports `arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`.
-
-### 2. Chrome & Microsoft Edge (Windows)
-1. If cloned from Git, run `setup-cores.ps1` once to download the official Xray-core binaries (`xray.exe`, `libv2ray.aar`, `hev-socks5-tunnel.aar`).
-2. Double-click **`Run-AeroGate-VPN.bat`** to start the silent background PC Helper (`127.0.0.1:17890`). Use **`Stop-AeroGate-VPN.bat`** whenever you want to stop it.
-3. Open `chrome://extensions` or `edge://extensions` → enable **Developer mode** → **Load unpacked** → select the `extension/` folder.
+### 2. Android App (APK) → [`2-Android-APK/`](2-Android-APK/)
+- **Download ready-to-install APK**: **`AeroGateVPN-Android.apk`** from [Releases](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases)
+- **Guide & build instructions**: Read [`2-Android-APK/README.md`](2-Android-APK/README.md)
+- **Quick start**: Install `AeroGateVPN-Android.apk` on Android 10+ and tap any country — 100% standalone, no helper needed.
 
 ---
 
-## Project Structure
+## Repository Layout
 
 ```text
 AeroGate-VPN/
-├── android/               # Android Jetpack Compose app (Xray-core + hev-socks5-tunnel)
-├── pc-helper/             # Windows local Xray-core helper (server.mjs + xray-parser.mjs)
-├── extension/             # Chrome & Edge Manifest V3 extension (7 UI languages)
-├── Run-AeroGate-VPN.bat   # One-click silent Windows helper launcher
-├── Stop-AeroGate-VPN.bat  # One-click helper stopper
-├── setup-cores.ps1        # Downloads official Xray-core & tun2socks binaries
-├── sample-servers.json    # Sample JSON for custom config Import/Export
+├── 1-Extension-PC/
+│   ├── Run-AeroGate-VPN.bat       # Single one-click launcher (Start / Stop)
+│   ├── READSETUP.md               # Step-by-step Chrome & Edge setup guide
+│   ├── chrome-edge-extension/     # Manifest V3 extension (Load Unpacked)
+│   └── core/                      # Internal Xray-core Node.js helper
+├── 2-Android-APK/
+│   ├── README.md                  # Android install & source build guide
+│   └── app/                       # Jetpack Compose + libv2ray + hev-socks5-tunnel
+├── sample-servers.json            # Sample JSON for custom config Import/Export
 └── README.md
 ```

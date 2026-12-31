@@ -1,23 +1,23 @@
 # Android Gradle & local build artifacts
-android/.gradle/
-android/build/
-android/app/build/
-android/local.properties
-android/.idea/
+2-Android-APK/.gradle/
+2-Android-APK/.kotlin/
+2-Android-APK/build/
+2-Android-APK/app/build/
+2-Android-APK/local.properties
+2-Android-APK/.idea/
 *.iml
 .DS_Store
 Thumbs.db
 
 # Runtime & user-private configs
-pc-helper/runtime/
-pc-helper/custom-nodes.json
+1-Extension-PC/core/runtime/
+1-Extension-PC/core/custom-nodes.json
 
-# Large binary cores & release builds (downloaded via setup-cores.ps1 or uploaded to GitHub Releases)
-android/app/libs/libv2ray.aar
-android/app/libs/hev-socks5-tunnel.aar
-pc-helper/bin/xray.exe
-pc-helper/bin/geoip.dat
-pc-helper/bin/geosite.dat
-pc-helper/bin/wintun.dll
-dist/*.apk
-dist/*.zip
+# Large binary cores & release builds (distributed via GitHub Releases or auto-downloaded by Run-AeroGate-VPN.bat)
+2-Android-APK/app/libs/libv2ray.aar
+2-Android-APK/app/libs/hev-socks5-tunnel.aar
+1-Extension-PC/core/bin/xray.exe
+1-Extension-PC/core/bin/geoip.dat
+1-Extension-PC/core/bin/geosite.dat
+1-Extension-PC/core/bin/wintun.dll
+dist/
