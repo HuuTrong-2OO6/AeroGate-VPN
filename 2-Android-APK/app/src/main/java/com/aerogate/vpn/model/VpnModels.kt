@@ -18,7 +18,8 @@ data class CountryInfo(
 val CONTINENT_CODES = listOf("ALL", "AS", "EU", "NA", "SA", "AF", "OC")
 
 val SUPPORTED_COUNTRIES = listOf(
-    // Asia (8)
+    // Asia (9)
+    CountryInfo("VN", "Việt Nam", "Vietnam", "\uD83C\uDDFB\uD83C\uDDF3", "Hanoi / HCMC", "Vietnam.txt", "AS"),
     CountryInfo("JP", "Nhật Bản", "Japan", "\uD83C\uDDEF\uD83C\uDDF5", "Tokyo", "Japan.txt", "AS"),
     CountryInfo("SG", "Singapore", "Singapore", "\uD83C\uDDF8\uD83C\uDDEC", "Singapore", "Singapore.txt", "AS"),
     CountryInfo("HK", "Hồng Kông", "Hong Kong", "\uD83C\uDDED\uD83C\uDDF0", "Hong Kong", "Hong_Kong.txt", "AS"),

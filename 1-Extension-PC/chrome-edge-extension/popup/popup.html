@@ -55,10 +55,16 @@
     <section class="countries-section">
       <div class="section-head">
         <div>
-          <h2 id="countriesTitle">28 Countries (Near → Far)</h2>
-          <p class="section-sub" id="countriesSubtitle">Filter by continent or click any country to connect</p>
+          <h2 id="countriesTitle">29 Countries (Near → Far)</h2>
+          <p class="section-sub" id="countriesSubtitle">Search, filter by continent, or click to connect</p>
         </div>
         <button type="button" class="btn-ping" id="btnPingAll">⟳ Ping</button>
+      </div>
+
+      <div class="search-box">
+        <span class="search-icon" aria-hidden="true">🔍</span>
+        <input type="text" id="countrySearch" class="search-input" placeholder="Search country, city, or code (e.g. Vietnam, JP)..." autocomplete="off" spellcheck="false">
+        <button type="button" id="btnClearSearch" class="search-clear" aria-label="Clear search" hidden>✕</button>
       </div>
 
       <div class="continent-bar" id="continentBar" role="tablist" aria-label="Filter by continent"></div>

@@ -1,18 +1,18 @@
 [English](README.md) | [简体中文](README-zh.md) | [日本語](README-ja.md) | [Tiếng Việt](README-vi.md)
 
-# AeroGate VPN v3.0 (Xray-core Global Suite)
+# AeroGate VPN v1.0 (Xray-core Global Suite)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-38bdf8.svg)](LICENSE)
 [![Xray-core](https://img.shields.io/badge/Xray--core-v26.12.31-22c55e.svg)](https://github.com/XTLS/Xray-core)
-[![Countries](https://img.shields.io/badge/Countries-28%20%7C%206%20Continents-f59e0b.svg)](#28-supported-countries-6-continents)
+[![Countries](https://img.shields.io/badge/Countries-29%20%7C%206%20Continents-f59e0b.svg)](#29-supported-countries-6-continents)
 [![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Chrome%20%7C%20Edge%20%7C%20Android-818cf8.svg)](#choose-your-edition)
 
-Open-source **Xray-core v26.12.31** VPN supporting **VLESS / REALITY / Trojan / VMess / Shadowsocks / SOCKS5 / HTTP** across **28 popular countries on all 6 continents**.
+Open-source **Xray-core v26.12.31** VPN supporting **VLESS / REALITY / Trojan / VMess / Shadowsocks / SOCKS5 / HTTP** across **29 popular countries on all 6 continents** (including Vietnam 🇻🇳), with instant country search and live multi-source node pools.
 
 ### Key Highlights
 - **Windows GUI Installer (`AeroGate-VPNSetup.exe`)**: One-click Setup Wizard with **MIT License & Terms acceptance**, **Custom DNS** (`1.1.1.1`, `8.8.8.8`, `AdGuard 94.140.14.14`, `Quad9 9.9.9.9`, or Custom IP), **Windows Background Service** (auto-start on logon), and optional **Windows System Proxy** (routes Steam Desktop, game launchers, Discord, Chrome & Edge).
 - **Standalone Android APK (`AeroGateVPN-Android.apk`)**: Embeds native Go `AndroidLibXrayLite` (`libv2ray.aar` v26.12.31) + `hev-socks5-tunnel` v2.21.0 with Custom DNS, full IPv4/IPv6 TUN routing, and first-run License & Terms acceptance.
-- **Near-to-Far Ping Sorting + Steam Verification**: Sweeps all 28 countries in ~4 seconds, ranks lowest ping → highest ping, blocks QUIC `UDP/443`, and connects cleanly to **Steam** and regional top-up portals (e.g., **Endfield JP `topup.gryphline.com`**).
+- **Near-to-Far Ping Sorting + Search + Steam Verification**: Sweeps all 29 countries in ~4 seconds, lets you search by country name/city/code, ranks lowest ping → highest ping, blocks QUIC `UDP/443`, and connects cleanly to **Steam** and regional top-up portals (e.g., **Endfield JP `topup.gryphline.com`**).
 - **7 UI Languages (English Default)**: **English**, **中文 (简体)**, **日本語**, **한국어**, **Tiếng Việt**, **Українська**, and **Português (BR)**.
 
 ---
@@ -35,11 +35,11 @@ Download directly from [GitHub Releases](https://github.com/HuuTrong-2OO6/AeroGa
 
 ---
 
-## 28 Supported Countries (6 Continents)
+## 29 Supported Countries (6 Continents)
 
 | Continent | Countries |
 | :--- | :--- |
-| **Asia (8)** | 🇯🇵 Japan (`JP`) · 🇸🇬 Singapore (`SG`) · 🇭🇰 Hong Kong (`HK`) · 🇰🇷 South Korea (`KR`) · 🇹🇼 Taiwan (`TW`) · 🇮🇳 India (`IN`) · 🇹🇭 Thailand (`TH`) · 🇦🇪 UAE (`AE`) |
+| **Asia (9)** | 🇻🇳 Vietnam (`VN`) · 🇯🇵 Japan (`JP`) · 🇸🇬 Singapore (`SG`) · 🇭🇰 Hong Kong (`HK`) · 🇰🇷 South Korea (`KR`) · 🇹🇼 Taiwan (`TW`) · 🇮🇳 India (`IN`) · 🇹🇭 Thailand (`TH`) · 🇦🇪 UAE (`AE`) |
 | **Europe (8)** | 🇺🇦 Ukraine (`UA`) · 🇩🇪 Germany (`DE`) · 🇬🇧 United Kingdom (`GB`) · 🇳🇱 Netherlands (`NL`) · 🇫🇷 France (`FR`) · 🇨🇭 Switzerland (`CH`) · 🇹🇷 Turkey (`TR`) · 🇵🇱 Poland (`PL`) |
 | **North America (3)** | 🇺🇸 United States (`US`) · 🇨🇦 Canada (`CA`) · 🇲🇽 Mexico (`MX`) |
 | **South America (3)** | 🇧🇷 Brazil (`BR`) · 🇦🇷 Argentina (`AR`) · 🇨🇴 Colombia (`CO`) |

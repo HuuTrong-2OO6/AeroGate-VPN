@@ -12,12 +12,12 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 
 [assembly: AssemblyTitle("AeroGate VPN Setup Wizard")]
-[assembly: AssemblyDescription("AeroGate VPN v3.1 Installer (Xray-core + DNS + Background Service)")]
+[assembly: AssemblyDescription("AeroGate VPN v1.0 Installer (Xray-core + DNS + Background Service)")]
 [assembly: AssemblyCompany("HuuTrong-2OO6")]
 [assembly: AssemblyProduct("AeroGate VPN")]
 [assembly: AssemblyCopyright("Copyright (c) 2026-2027 HuuTrong-2OO6 - MIT License")]
-[assembly: AssemblyVersion("3.1.0.0")]
-[assembly: AssemblyFileVersion("3.1.0.0")]
+[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyFileVersion("1.0.0.0")]
 
 namespace AeroGateSetup
 {
@@ -87,7 +87,7 @@ namespace AeroGateSetup
 
         public SetupWizardForm()
         {
-            Text = "AeroGate VPN v3.1 — Setup Wizard";
+            Text = "AeroGate VPN v1.0 — Setup Wizard";
             Size = new Size(640, 520);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
@@ -111,7 +111,7 @@ namespace AeroGateSetup
             };
             var lblTitle = new Label
             {
-                Text = "AeroGate VPN v3.1 Setup",
+                Text = "AeroGate VPN v1.0 Setup",
                 Font = new Font("Segoe UI", 15f, FontStyle.Bold),
                 ForeColor = TextColor,
                 AutoSize = true,
@@ -119,7 +119,7 @@ namespace AeroGateSetup
             };
             var lblSub = new Label
             {
-                Text = "Xray-core v26.12.31 · 28 Countries (6 Continents) · Custom DNS & Service",
+                Text = "Xray-core v26.12.31 · 29 Countries (6 Continents) · Custom DNS & Service",
                 Font = new Font("Segoe UI", 9f),
                 ForeColor = AccentColor,
                 AutoSize = true,
@@ -582,7 +582,7 @@ namespace AeroGateSetup
                     Log("Preparing install directory: " + installDir, 22);
                     Directory.CreateDirectory(installDir);
 
-                    Log("Extracting embedded AeroGate VPN v3.1 package (Xray-core + Extension)...", 40);
+                    Log("Extracting embedded AeroGate VPN v1.0 package (Xray-core + Extension)...", 40);
                     string tempZip = Path.Combine(Path.GetTempPath(), "AeroGatePayload_" + Guid.NewGuid().ToString("N") + ".zip");
                     using (var res = Assembly.GetExecutingAssembly().GetManifestResourceStream("AeroGatePayload.zip"))
                     {
@@ -653,8 +653,8 @@ namespace AeroGateSetup
                     {
                         if (unKey != null)
                         {
-                            unKey.SetValue("DisplayName", "AeroGate VPN v3.1 (Xray-core)");
-                            unKey.SetValue("DisplayVersion", "3.1.0");
+                            unKey.SetValue("DisplayName", "AeroGate VPN v1.0 (Xray-core)");
+                            unKey.SetValue("DisplayVersion", "1.0.0");
                             unKey.SetValue("Publisher", "HuuTrong-2OO6 (MIT License)");
                             unKey.SetValue("InstallLocation", installDir);
                             unKey.SetValue("UninstallString", "cmd.exe /c \"\"" + uninstallBat + "\"\"");

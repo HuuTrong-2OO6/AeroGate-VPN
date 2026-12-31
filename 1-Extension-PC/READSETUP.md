@@ -1,6 +1,6 @@
 # AeroGate VPN — Chrome & Edge Extension Setup Guide (`READSETUP`)
 
-> **Edition 1 (Windows PC Extension)** — Powered by **Xray-core v26.12.31** (`VLESS / REALITY / Trojan / VMess / Shadowsocks`) for **28 countries across all 6 continents** (Asia, Europe, North America, South America, Africa, Oceania) with **near-to-far ping sorting**, **Steam & regional top-up compatibility**, and **7 UI languages** (**English** default, 中文, 日本語, 한국어, Tiếng Việt, Українська, Português).
+> **Edition 1 (Windows PC Extension — v1.0.0)** — Powered by **Xray-core v26.12.31** (`VLESS / REALITY / Trojan / VMess / Shadowsocks`) for **29 countries across all 6 continents** (including Vietnam 🇻🇳) with **instant search**, **near-to-far ping sorting**, **Steam & regional top-up compatibility**, and **7 UI languages** (**English** default, 中文, 日本語, 한국어, Tiếng Việt, Українська, Português).
 
 ---
 
@@ -43,7 +43,7 @@ Double-click **`Run-AeroGate-VPN.bat`** in this folder.
 1. Click the **AeroGate VPN** icon on your toolbar.
 2. Confirm the top-left status dot is green: **`Xray-core 26.12.31 · Ready`**.
 3. **Switch language** anytime using the top-right selector (`EN`, `中文`, `日本語`, `한국어`, `VI`, `UK`, `PT`) or inside **⚙ Settings**.
-4. **Click any country** in the 7-country list (sorted automatically from lowest ping → highest ping) to connect immediately.
+4. **Search or click any country** in the 29-country list (sorted automatically from lowest ping → highest ping) to connect immediately.
 5. While connected:
    - Click **`↻ Switch Node`** to rotate to a different exit IP in the same country.
    - Click **`🌐 Check IP`** to verify your live exit IP and location.

@@ -82,6 +82,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -105,6 +106,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.text.Normalizer
 
 private val AeroDarkColors = darkColorScheme(
     primary = Color(0xFF38BDF8),
@@ -145,6 +147,7 @@ private fun AeroGateScreen() {
 
     var selectedCountry by remember { mutableStateOf("JP") }
     var selectedContinent by remember { mutableStateOf("ALL") }
+    var searchQuery by remember { mutableStateOf("") }
     var isScanningPings by remember { mutableStateOf(false) }
     val countryPings = remember { mutableStateMapOf<String, CountryPingSummary>() }
 
@@ -320,8 +323,25 @@ private fun AeroGateScreen() {
         }
     }
 
-    val sortedCountries = remember(countryPings.toMap(), selectedContinent) {
-        val base = if (selectedContinent == "ALL") {
+    fun normalizeSearch(text: String): String {
+        val decomposed = Normalizer.normalize(text, Normalizer.Form.NFD)
+        return decomposed
+            .replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
+            .replace('đ', 'd')
+            .replace('Đ', 'd')
+            .lowercase()
+            .trim()
+    }
+
+    val sortedCountries = remember(countryPings.toMap(), selectedContinent, searchQuery, currentLang) {
+        val q = normalizeSearch(searchQuery)
+        val base = if (q.isNotEmpty()) {
+            SUPPORTED_COUNTRIES.filter { c ->
+                val locName = strings.countryNames[c.code] ?: c.nameEn
+                val hay = normalizeSearch("$locName ${c.nameEn} ${c.nameVi} ${c.code} ${c.cityHint}")
+                hay.contains(q)
+            }
+        } else if (selectedContinent == "ALL") {
             SUPPORTED_COUNTRIES
         } else {
             SUPPORTED_COUNTRIES.filter { it.continent == selectedContinent }
@@ -498,6 +518,38 @@ private fun AeroGateScreen() {
                 }
 
                 item {
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        placeholder = {
+                            Text(
+                                text = strings.searchPlaceholder,
+                                fontSize = 13.sp,
+                                color = Color(0xFF94A3B8),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        },
+                        leadingIcon = {
+                            Text("🔍", fontSize = 14.sp)
+                        },
+                        trailingIcon = if (searchQuery.isNotEmpty()) {
+                            {
+                                TextButton(
+                                    onClick = { searchQuery = "" },
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                ) {
+                                    Text("✕", fontSize = 14.sp, color = Color(0xFF94A3B8))
+                                }
+                            }
+                        } else null
+                    )
+                }
+
+                item {
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.fillMaxWidth()
@@ -509,6 +561,25 @@ private fun AeroGateScreen() {
                                 selected = selectedContinent == code,
                                 onClick = { selectedContinent = code },
                                 label = { Text("$label ($count)", fontSize = 11.5.sp, maxLines = 1) }
+                            )
+                        }
+                    }
+                }
+
+                if (sortedCountries.isEmpty()) {
+                    item {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = CardDefaults.cardColors(containerColor = Color(0xFF101B33)),
+                            border = BorderStroke(1.dp, Color(0xFF1E293B))
+                        ) {
+                            Text(
+                                text = strings.noSearchMatch,
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp, horizontal = 16.dp),
+                                textAlign = TextAlign.Center,
+                                fontSize = 13.sp,
+                                color = Color(0xFF94A3B8)
                             )
                         }
                     }

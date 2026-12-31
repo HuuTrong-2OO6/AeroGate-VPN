@@ -25,6 +25,8 @@ const els = {
   countriesTitle: document.getElementById('countriesTitle'),
   countriesSubtitle: document.getElementById('countriesSubtitle'),
   btnPingAll: document.getElementById('btnPingAll'),
+  countrySearch: document.getElementById('countrySearch'),
+  btnClearSearch: document.getElementById('btnClearSearch'),
   continentBar: document.getElementById('continentBar'),
   countryList: document.getElementById('countryList'),
   btnAddConfig: document.getElementById('btnAddConfig'),
@@ -70,6 +72,7 @@ const PRESET_DNS = new Set(['1.1.1.1', '8.8.8.8', '94.140.14.14', '9.9.9.9']);
 let currentState = {
   language: 'en',
   selectedContinent: 'ALL',
+  searchQuery: '',
   termsAccepted: false,
   dnsServer: '1.1.1.1',
   systemProxy: false,
@@ -149,6 +152,7 @@ function applyStaticLabels() {
   if (!els.btnCheckIp.disabled) els.btnCheckIp.textContent = tr.checkIpBtn;
   els.countriesTitle.textContent = tr.countriesTitle;
   els.countriesSubtitle.textContent = tr.countriesSubtitle;
+  if (els.countrySearch) els.countrySearch.placeholder = tr.searchPlaceholder || 'Search country...';
   els.addModalTitle.textContent = tr.addModalTitle;
   els.assignCountryLabel.textContent = tr.assignCountryLabel;
   els.pasteUriLabel.textContent = tr.pasteUriLabel;
@@ -283,13 +287,30 @@ function renderContinents() {
   }
 }
 
+function normalizeSearchText(str) {
+  return String(str || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'd')
+    .toLowerCase()
+    .trim();
+}
+
 function renderCountries() {
   const tr = t();
   const pings = currentState.countryPings || {};
   const continent = currentState.selectedContinent || 'ALL';
-  const filtered = continent === 'ALL'
-    ? SUPPORTED_COUNTRIES
-    : SUPPORTED_COUNTRIES.filter((c) => c.continent === continent);
+  const rawQuery = (currentState.searchQuery || '').trim();
+  const q = normalizeSearchText(rawQuery);
+  const filtered = q
+    ? SUPPORTED_COUNTRIES.filter((c) => {
+        const hay = normalizeSearchText(`${countryName(c.code)} ${c.nameEn} ${c.code} ${c.cityHint}`);
+        return hay.includes(q);
+      })
+    : (continent === 'ALL'
+        ? SUPPORTED_COUNTRIES
+        : SUPPORTED_COUNTRIES.filter((c) => c.continent === continent));
   const sorted = [...filtered].sort((a, b) => {
     const pa = pings[a.code]?.bestPingMs ?? 999999;
     const pb = pings[b.code]?.bestPingMs ?? 999999;
@@ -298,6 +319,13 @@ function renderCountries() {
   });
 
   els.countryList.innerHTML = '';
+  if (sorted.length === 0) {
+    const empty = document.createElement('li');
+    empty.className = 'empty-search';
+    empty.textContent = tr.noSearchMatch || 'No matching countries found.';
+    els.countryList.appendChild(empty);
+    return;
+  }
   for (const c of sorted) {
     const summary = pings[c.code];
     const isConnected = currentState.status === 'connected' && currentState.activeNode?.country === c.code;
@@ -439,6 +467,26 @@ els.btnPingAll.addEventListener('click', () => {
   renderState({ ...currentState, scanningPings: true });
   chrome.runtime.sendMessage({ type: 'PING_ALL', force: true });
 });
+
+if (els.countrySearch) {
+  els.countrySearch.addEventListener('input', () => {
+    currentState.searchQuery = els.countrySearch.value;
+    if (els.btnClearSearch) els.btnClearSearch.hidden = currentState.searchQuery.length === 0;
+    renderCountries();
+  });
+}
+
+if (els.btnClearSearch) {
+  els.btnClearSearch.addEventListener('click', () => {
+    currentState.searchQuery = '';
+    if (els.countrySearch) {
+      els.countrySearch.value = '';
+      els.countrySearch.focus();
+    }
+    els.btnClearSearch.hidden = true;
+    renderCountries();
+  });
+}
 
 els.btnRetryHelper.addEventListener('click', () => {
   chrome.runtime.sendMessage({ type: 'SYNC_STATUS' }, (res) => {

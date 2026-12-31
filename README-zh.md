@@ -1,13 +1,13 @@
 [English](README.md) | [简体中文](README-zh.md) | [日本語](README-ja.md) | [Tiếng Việt](README-vi.md)
 
-# AeroGate VPN v3.0（Xray-core 全球版）
+# AeroGate VPN v1.0（Xray-core 全球版）
 
-开源 **Xray-core v26.12.31** VPN 客户端，支持 **VLESS / REALITY / Trojan / VMess / Shadowsocks / SOCKS5 / HTTP**，覆盖 **6 大洲 28 个热门国家/地区**，支持 **自定义 DNS**、**Windows 后台服务安装器 (`AeroGate-VPNSetup.exe`)** 与 **Android 独立 APK**。
+开源 **Xray-core v26.12.31** VPN 客户端，支持 **VLESS / REALITY / Trojan / VMess / Shadowsocks / SOCKS5 / HTTP**，覆盖 **6 大洲 29 个热门国家/地区**（含越南 🇻🇳），支持快速搜索、**自定义 DNS**、**Windows 后台服务安装器 (`AeroGate-VPNSetup.exe`)** 与 **Android 独立 APK**。
 
 ### 核心特性
 - **Windows 图形化安装程序 (`AeroGate-VPNSetup.exe`)**：包含 **MIT 开源协议与使用条款确认**、**自定义 DNS**（Cloudflare `1.1.1.1`、Google `8.8.8.8`、AdGuard 去广告 `94.140.14.14`、Quad9 `9.9.9.9` 或自定义 IP）、**Windows 后台开机自启服务** 以及 **全局系统代理**（Steam 客户端、游戏启动器与 Chrome/Edge 均适用）。
 - **Android 独立客户端 (`AeroGateVPN-Android.apk`)**：内置原生 `AndroidLibXrayLite` (`libv2ray.aar`) 与 `hev-socks5-tunnel`，支持自定义 DNS 与全设备 IPv4/IPv6 路由。
-- **延迟由近到远自动排序 + Steam 实测验证**：4 秒内完成 28 国测速，自动拦截 QUIC `UDP/443`，流畅访问 Steam 及海外充值页面。
+- **快速搜索 + 延迟由近到远自动排序 + Steam 实测验证**：4 秒内完成 29 国测速，自动拦截 QUIC `UDP/443`，流畅访问 Steam 及海外充值页面。
 - **内置 7 种界面语言**：English（默认）、中文 (简体)、日本語、한국어、Tiếng Việt、Українська、Português (BR)。
 
 ### 下载与安装

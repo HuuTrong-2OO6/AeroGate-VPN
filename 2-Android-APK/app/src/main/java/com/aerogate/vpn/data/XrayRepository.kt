@@ -49,6 +49,7 @@ class XrayRepository(private val context: Context) {
     private val pingedPoolCache = ConcurrentHashMap<String, CachedPingPool>()
 
     @Volatile
+    private var f0rc3RunLinesCache: Pair<Long, List<String>>? = null
     private var barryFarLinesCache: Pair<Long, List<String>>? = null
 
     @Volatile
@@ -211,21 +212,28 @@ class XrayRepository(private val context: Context) {
                 }
             }
 
-            // 2. Supplement: barry-far/V2ray-config if combined returned fewer than 35 nodes
+            // 2. Supplement: F0rc3Run + barry-far if combined returned fewer than 35 nodes
             if (fetched.size < 35) {
-                val barryLines = getBarryFarLines()
                 val keywords = countryMatchKeywords(countryCode)
-                for (line in barryLines) {
-                    val hashPart = line.substringAfter("#", "")
-                    if (hashPart.isEmpty()) continue
-                    if (keywords.any { hashPart.contains(it, ignoreCase = true) }) {
-                        val node = XrayConfigBuilder.parseShareUri(line, countryCode, source = "BarryFar", isCustom = false)
-                            ?: continue
-                        if (isValidRemoteHost(node.host) && XrayConfigBuilder.buildXrayConfigJson(node, 0) != null) {
-                            fetched.add(node)
+                val extraFeeds = listOf(
+                    "F0rc3Run" to getF0rc3RunLines(),
+                    "BarryFar" to getBarryFarLines()
+                )
+                for ((srcName, lines) in extraFeeds) {
+                    for (line in lines) {
+                        val hashPart = line.substringAfter("#", "")
+                        if (hashPart.isEmpty()) continue
+                        val decodedHash = runCatching { java.net.URLDecoder.decode(hashPart, "UTF-8") }.getOrDefault(hashPart)
+                        if (keywords.any { decodedHash.contains(it, ignoreCase = true) }) {
+                            val node = XrayConfigBuilder.parseShareUri(line, countryCode, source = srcName, isCustom = false)
+                                ?: continue
+                            if (isValidRemoteHost(node.host) && XrayConfigBuilder.buildXrayConfigJson(node, 0) != null) {
+                                fetched.add(node)
+                            }
+                            if (fetched.size >= 160) break
                         }
-                        if (fetched.size >= 160) break
                     }
+                    if (fetched.size >= 160) break
                 }
             }
 
@@ -235,6 +243,20 @@ class XrayRepository(private val context: Context) {
             }
             dedupeAndPrioritize(customForCountry + cleaned)
         }
+
+    private fun getF0rc3RunLines(): List<String> {
+        val now = System.currentTimeMillis()
+        val cached = f0rc3RunLinesCache
+        if (cached != null && (now - cached.first) < RAW_CACHE_TTL_MS && cached.second.isNotEmpty()) {
+            return cached.second
+        }
+        val text = fetchTextUrl(F0RC3RUN_URL, 7500) ?: return emptyList()
+        val lines = decodeSubscriptionLines(text)
+        if (lines.isNotEmpty()) {
+            f0rc3RunLinesCache = now to lines
+        }
+        return lines
+    }
 
     private fun getBarryFarLines(): List<String> {
         val now = System.currentTimeMillis()
@@ -603,7 +625,7 @@ class XrayRepository(private val context: Context) {
                 connectTimeout = timeoutMs
                 readTimeout = timeoutMs
                 instanceFollowRedirects = true
-                setRequestProperty("User-Agent", "AeroGateVPN/2.0 (Android; Xray-core)")
+                setRequestProperty("User-Agent", "AeroGateVPN/1.0 (Android; Xray-core)")
                 setRequestProperty("Accept", "*/*")
             }
             val code = conn.responseCode
@@ -618,6 +640,7 @@ class XrayRepository(private val context: Context) {
     }
 
     private fun countryMatchKeywords(code: String): List<String> = when (code) {
+        "VN" -> listOf("\uD83C\uDDFB\uD83C\uDDF3", "Vietnam", "Viet Nam", "Hanoi", "Saigon", "Ho Chi Minh", "-VN", "_VN", " VN")
         "JP" -> listOf("\uD83C\uDDEF\uD83C\uDDF5", "Japan", "Tokyo", "Osaka", "-JP", "_JP", " JP")
         "SG" -> listOf("\uD83C\uDDF8\uD83C\uDDEC", "Singapore", "-SG", "_SG", " SG")
         "HK" -> listOf("\uD83C\uDDED\uD83C\uDDF0", "Hong Kong", "HongKong", "-HK", "_HK", " HK")
@@ -656,6 +679,7 @@ class XrayRepository(private val context: Context) {
         private const val PING_CACHE_TTL_MS = 3 * 60 * 1000L
         private const val SOLISPIRIT_BASE = "https://raw.githubusercontent.com/SoliSpirit/v2ray-configs/main/Countries"
         private const val RADIKAL_BASE = "https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/Countries"
+        private const val F0RC3RUN_URL = "https://raw.githubusercontent.com/F0rc3Run/F0rc3Run/main/Best-Results/proxies.txt"
         private const val BARRYFAR_URL = "https://raw.githubusercontent.com/barry-far/V2ray-config/main/All_Configs_Sub.txt"
         private const val STEAM_PROBE_URL = "https://store.steampowered.com/favicon.ico"
         private const val FALLBACK_PROBE_URL = "https://www.gstatic.com/generate_204"

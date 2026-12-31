@@ -3,7 +3,8 @@ export const HELPER_BASE = 'http://127.0.0.1:17890';
 export const CONTINENT_CODES = ['ALL', 'AS', 'EU', 'NA', 'SA', 'AF', 'OC'];
 
 export const SUPPORTED_COUNTRIES = [
-  // Asia (8)
+  // Asia (9)
+  { code: 'VN', nameEn: 'Vietnam', flag: '🇻🇳', cityHint: 'Hanoi / HCMC', continent: 'AS' },
   { code: 'JP', nameEn: 'Japan', flag: '🇯🇵', cityHint: 'Tokyo', continent: 'AS' },
   { code: 'SG', nameEn: 'Singapore', flag: '🇸🇬', cityHint: 'Singapore', continent: 'AS' },
   { code: 'HK', nameEn: 'Hong Kong', flag: '🇭🇰', cityHint: 'Hong Kong', continent: 'AS' },

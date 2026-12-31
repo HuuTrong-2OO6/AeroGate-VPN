@@ -11,8 +11,8 @@ android {
         applicationId = "com.aerogate.vpn"
         minSdk = 29
         targetSdk = 36
-        versionCode = 9
-        versionName = "3.1.0"
+        versionCode = 1
+        versionName = "1.0.0"
     }
 
     buildTypes {

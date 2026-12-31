@@ -28,6 +28,7 @@ const SOCKS_PORT = 10808;
 const HTTP_PORT = 10809;
 const SOLISPIRIT_BASE = 'https://raw.githubusercontent.com/SoliSpirit/v2ray-configs/main/Countries';
 const RADIKAL_BASE = 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/Countries';
+const F0RC3RUN_URL = 'https://raw.githubusercontent.com/F0rc3Run/F0rc3Run/main/Best-Results/proxies.txt';
 const BARRYFAR_URL = 'https://raw.githubusercontent.com/barry-far/V2ray-config/main/All_Configs_Sub.txt';
 const STEAM_PROBE_URL = 'https://store.steampowered.com/favicon.ico';
 const FALLBACK_PROBE_URL = 'https://www.gstatic.com/generate_204';
@@ -223,6 +224,7 @@ function selectDiverseSample(pool, maxCount) {
 
 function countryKeywords(code) {
   const map = {
+    VN: ['🇻🇳', 'Vietnam', 'Viet Nam', 'Hanoi', 'Saigon', 'Ho Chi Minh', '-VN', '_VN', ' VN'],
     JP: ['🇯🇵', 'Japan', 'Tokyo', 'Osaka', '-JP', '_JP', ' JP'],
     SG: ['🇸🇬', 'Singapore', '-SG', '_SG', ' SG'],
     HK: ['🇭🇰', 'Hong Kong', 'HongKong', '-HK', '_HK', ' HK'],
@@ -253,6 +255,20 @@ function countryKeywords(code) {
     ID: ['🇮🇩', 'Indonesia', 'Jakarta', '-ID', '_ID', ' ID']
   };
   return map[code] || [code];
+}
+
+let f0rc3RunCache = null;
+
+async function getF0rc3RunLines() {
+  const now = Date.now();
+  if (f0rc3RunCache && now - f0rc3RunCache.fetchedAt < RAW_CACHE_TTL_MS) {
+    return f0rc3RunCache.lines;
+  }
+  const text = await fetchText(F0RC3RUN_URL, 7500);
+  if (!text) return [];
+  const lines = decodeSubscriptionLines(text);
+  f0rc3RunCache = { fetchedAt: now, lines };
+  return lines;
 }
 
 async function getBarryFarLines() {
@@ -299,18 +315,26 @@ async function getRawNodesForCountry(countryCode, forceRefresh = false) {
   }
 
   if (fetched.length < 35) {
-    const barryLines = await getBarryFarLines();
     const kws = countryKeywords(countryCode);
-    for (const line of barryLines) {
-      const hash = line.includes('#') ? line.slice(line.indexOf('#') + 1) : '';
-      if (!hash) continue;
-      if (kws.some((k) => hash.toLowerCase().includes(k.toLowerCase()))) {
-        const node = parseShareUri(line, countryCode, 'BarryFar', false);
-        if (node && buildOutboundObject(node)) {
-          fetched.push(node);
-          if (fetched.length >= 160) break;
+    const [f0rc3Lines, barryLines] = await Promise.all([
+      getF0rc3RunLines(),
+      getBarryFarLines()
+    ]);
+    for (const [srcName, lines] of [['F0rc3Run', f0rc3Lines], ['BarryFar', barryLines]]) {
+      for (const line of lines) {
+        const hash = line.includes('#') ? line.slice(line.indexOf('#') + 1) : '';
+        if (!hash) continue;
+        let decodedHash = hash;
+        try { decodedHash = decodeURIComponent(hash); } catch {}
+        if (kws.some((k) => decodedHash.toLowerCase().includes(k.toLowerCase()))) {
+          const node = parseShareUri(line, countryCode, srcName, false);
+          if (node && buildOutboundObject(node)) {
+            fetched.push(node);
+            if (fetched.length >= 160) break;
+          }
         }
       }
+      if (fetched.length >= 160) break;
     }
   }
 
@@ -805,7 +829,7 @@ function buildStatusPayload() {
   const settings = loadSettings();
   return {
     ok: true,
-    helperVersion: '3.1.0',
+    helperVersion: '1.0.0',
     xrayVersion,
     state: runtimeState.state,
     country: runtimeState.country,

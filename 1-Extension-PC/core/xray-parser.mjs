@@ -4,7 +4,8 @@ import http from 'node:http';
 import { URL } from 'node:url';
 
 export const SUPPORTED_COUNTRIES = [
-  // Asia (8)
+  // Asia (9)
+  { code: 'VN', nameVi: 'Việt Nam', nameEn: 'Vietnam', flag: '🇻🇳', cityHint: 'Hanoi / HCMC', soliSpiritFile: 'Vietnam.txt', continent: 'AS' },
   { code: 'JP', nameVi: 'Nhật Bản', nameEn: 'Japan', flag: '🇯🇵', cityHint: 'Tokyo', soliSpiritFile: 'Japan.txt', continent: 'AS' },
   { code: 'SG', nameVi: 'Singapore', nameEn: 'Singapore', flag: '🇸🇬', cityHint: 'Singapore', soliSpiritFile: 'Singapore.txt', continent: 'AS' },
   { code: 'HK', nameVi: 'Hồng Kông', nameEn: 'Hong Kong', flag: '🇭🇰', cityHint: 'Hong Kong', soliSpiritFile: 'Hong_Kong.txt', continent: 'AS' },
