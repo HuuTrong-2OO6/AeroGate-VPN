@@ -1,0 +1,23 @@
+{
+  "version": 2,
+  "app": "AeroGateVPN",
+  "note": "Mẫu JSON để nhập cấu hình VLESS / Trojan / VMess / Shadowsocks riêng trong mục Cài đặt (Android & Extension). Thay rawUri bằng link cấu hình thật của bạn.",
+  "customNodes": [
+    {
+      "country": "JP",
+      "protocol": "VLESS",
+      "host": "jp.example.com",
+      "port": 443,
+      "label": "JP Tokyo Custom VLESS",
+      "rawUri": "vless://00000000-0000-0000-0000-000000000000@jp.example.com:443?encryption=none&security=tls&type=ws&host=jp.example.com&path=%2F#JP-Tokyo"
+    },
+    {
+      "country": "SG",
+      "protocol": "TROJAN",
+      "host": "sg.example.com",
+      "port": 443,
+      "label": "SG Singapore Custom Trojan",
+      "rawUri": "trojan://your-password@sg.example.com:443?security=tls&sni=sg.example.com#SG-Singapore"
+    }
+  ]
+}

@@ -1,0 +1,629 @@
+package com.aerogate.vpn.data
+
+import android.content.Context
+import android.util.Base64
+import com.aerogate.vpn.model.COUNTRY_MAP
+import com.aerogate.vpn.model.IpCheckResult
+import com.aerogate.vpn.model.SUPPORTED_COUNTRIES
+import com.aerogate.vpn.model.VpnNode
+import com.aerogate.vpn.model.VpnProtocol
+import com.aerogate.vpn.xray.XrayConfigBuilder
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
+import libv2ray.Libv2ray
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.net.HttpURLConnection
+import java.net.InetSocketAddress
+import java.net.Proxy
+import java.net.Socket
+import java.net.URL
+import java.nio.charset.StandardCharsets
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.max
+
+data class CountryPingSummary(
+    val countryCode: String,
+    val bestPingMs: Int?,
+    val aliveCount: Int,
+    val totalCount: Int
+)
+
+class XrayRepository(private val context: Context) {
+
+    private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val rawPoolCache = ConcurrentHashMap<String, CachedRawPool>()
+    private val pingedPoolCache = ConcurrentHashMap<String, CachedPingPool>()
+
+    @Volatile
+    private var barryFarLinesCache: Pair<Long, List<String>>? = null
+
+    @Volatile
+    private var xrayEnvInitialized = false
+
+    private data class CachedRawPool(val fetchedAtMs: Long, val nodes: List<VpnNode>)
+    private data class CachedPingPool(val measuredAtMs: Long, val nodes: List<VpnNode>)
+
+    fun ensureXrayEnv() {
+        if (!xrayEnvInitialized) {
+            runCatching { Libv2ray.initCoreEnv(context.filesDir.absolutePath, "") }
+            xrayEnvInitialized = true
+        }
+    }
+
+    fun getXrayVersion(): String = runCatching {
+        Libv2ray.checkVersionX().ifBlank { "26.12.31" }
+    }.getOrDefault("26.12.31")
+
+    // -------------------- Custom Configs & Persistence --------------------
+
+    fun getCustomNodes(): List<VpnNode> {
+        val raw = prefs.getString(KEY_CUSTOM_NODES, null) ?: return emptyList()
+        return runCatching {
+            val arr = JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    VpnNode.fromJson(arr.getJSONObject(i), forceCustom = true)?.let { add(it) }
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    private fun saveCustomNodes(nodes: List<VpnNode>) {
+        val arr = JSONArray()
+        nodes.forEach { arr.put(it.toJson()) }
+        prefs.edit().putString(KEY_CUSTOM_NODES, arr.toString()).apply()
+        pingedPoolCache.clear()
+    }
+
+    suspend fun addCustomInput(rawInput: String, countryCode: String): Pair<Int, String> = withContext(Dispatchers.IO) {
+        val trimmed = rawInput.trim()
+        if (trimmed.isEmpty()) return@withContext 0 to "Vui lòng dán link VLESS/Trojan/VMess/SS hoặc URL subscription."
+
+        val linesToParse = if (trimmed.startsWith("http://", true) || trimmed.startsWith("https://", true)) {
+            val singleLine = !trimmed.contains("\n")
+            val isProxyHttp = singleLine && trimmed.contains("@") && !trimmed.contains(".txt") && !trimmed.contains("sub")
+            if (isProxyHttp) {
+                listOf(trimmed)
+            } else {
+                val downloaded = fetchTextUrl(trimmed, 9000)
+                    ?: return@withContext 0 to "Không tải được Subscription URL."
+                decodeSubscriptionLines(downloaded)
+            }
+        } else {
+            decodeSubscriptionLines(trimmed)
+        }
+
+        val parsed = linesToParse.mapNotNull { line ->
+            val node = XrayConfigBuilder.parseShareUri(line, countryCode, source = "custom", isCustom = true)
+            if (node != null && XrayConfigBuilder.buildXrayConfigJson(node, 0) != null) node else null
+        }.take(60)
+
+        if (parsed.isEmpty()) {
+            return@withContext 0 to "Không nhận diện được link cấu hình hợp lệ (hỗ trợ vless://, trojan://, vmess://, ss://, socks5://, http://)."
+        }
+
+        val existing = getCustomNodes().toMutableList()
+        val existingKeys = existing.map { "${it.country}|${it.rawUri}" }.toMutableSet()
+        var added = 0
+        for (n in parsed) {
+            val k = "${n.country}|${n.rawUri}"
+            if (existingKeys.add(k)) {
+                existing.add(0, n)
+                added++
+            }
+        }
+        saveCustomNodes(existing)
+        added to "Đã thêm $added cấu hình cho ${COUNTRY_MAP[countryCode]?.nameVi ?: countryCode}."
+    }
+
+    fun deleteCustomNode(nodeId: String) {
+        val updated = getCustomNodes().filterNot { it.id == nodeId }
+        saveCustomNodes(updated)
+    }
+
+    fun exportCustomNodesJson(): String {
+        val root = JSONObject().apply {
+            put("version", 2)
+            put("app", "AeroGateVPN")
+            val arr = JSONArray()
+            getCustomNodes().forEach { arr.put(it.toJson()) }
+            put("customNodes", arr)
+        }
+        return root.toString(2)
+    }
+
+    fun importCustomNodesJson(rawJson: String): Pair<Int, String> {
+        return try {
+            val trimmed = rawJson.trim()
+            val arr = if (trimmed.startsWith("[")) {
+                JSONArray(trimmed)
+            } else {
+                val obj = JSONObject(trimmed)
+                obj.optJSONArray("customNodes") ?: obj.optJSONArray("servers") ?: JSONArray()
+            }
+            val existing = getCustomNodes().toMutableList()
+            val existingKeys = existing.map { "${it.country}|${it.rawUri}" }.toMutableSet()
+            var added = 0
+            for (i in 0 until arr.length()) {
+                val item = arr.optJSONObject(i) ?: continue
+                val node = VpnNode.fromJson(item, forceCustom = true) ?: continue
+                if (XrayConfigBuilder.buildXrayConfigJson(node, 0) == null) continue
+                val key = "${node.country}|${node.rawUri}"
+                if (existingKeys.add(key)) {
+                    existing.add(0, node)
+                    added++
+                }
+            }
+            saveCustomNodes(existing)
+            added to "Đã nhập thành công $added cấu hình."
+        } catch (e: Exception) {
+            0 to "JSON không hợp lệ: ${e.message}"
+        }
+    }
+
+    // -------------------- Live GitHub V2Ray / Xray Feeds --------------------
+
+    private suspend fun getRawNodesForCountry(countryCode: String, forceRefresh: Boolean = false): List<VpnNode> =
+        withContext(Dispatchers.IO) {
+            val now = System.currentTimeMillis()
+            val customForCountry = getCustomNodes().filter { it.country == countryCode }
+            val cached = rawPoolCache[countryCode]
+            if (!forceRefresh && cached != null && (now - cached.fetchedAtMs) < RAW_CACHE_TTL_MS && cached.nodes.isNotEmpty()) {
+                return@withContext dedupeAndPrioritize(customForCountry + cached.nodes)
+            }
+
+            val country = COUNTRY_MAP[countryCode] ?: return@withContext customForCountry
+            val fetched = mutableListOf<VpnNode>()
+
+            // 1. Primary: SoliSpirit/v2ray-configs per-country file
+            val soliUrl = "$SOLISPIRIT_BASE/${country.soliSpiritFile}"
+            val soliText = fetchTextUrl(soliUrl, 8000)
+            if (!soliText.isNullOrBlank()) {
+                val lines = decodeSubscriptionLines(soliText)
+                for (line in lines) {
+                    val node = XrayConfigBuilder.parseShareUri(line, countryCode, source = "SoliSpirit", isCustom = false)
+                        ?: continue
+                    if (isValidRemoteHost(node.host) && XrayConfigBuilder.buildXrayConfigJson(node, 0) != null) {
+                        fetched.add(node)
+                    }
+                    if (fetched.size >= 220) break
+                }
+            }
+
+            // 2. Fallback / Supplement: barry-far/V2ray-config if primary returned fewer than 20 nodes
+            if (fetched.size < 20) {
+                val barryLines = getBarryFarLines()
+                val keywords = countryMatchKeywords(countryCode)
+                for (line in barryLines) {
+                    val hashPart = line.substringAfter("#", "")
+                    if (hashPart.isEmpty()) continue
+                    if (keywords.any { hashPart.contains(it, ignoreCase = true) }) {
+                        val node = XrayConfigBuilder.parseShareUri(line, countryCode, source = "BarryFar", isCustom = false)
+                            ?: continue
+                        if (isValidRemoteHost(node.host) && XrayConfigBuilder.buildXrayConfigJson(node, 0) != null) {
+                            fetched.add(node)
+                        }
+                        if (fetched.size >= 140) break
+                    }
+                }
+            }
+
+            val cleaned = dedupeAndPrioritize(fetched)
+            if (cleaned.isNotEmpty()) {
+                rawPoolCache[countryCode] = CachedRawPool(now, cleaned)
+            }
+            dedupeAndPrioritize(customForCountry + cleaned)
+        }
+
+    private fun getBarryFarLines(): List<String> {
+        val now = System.currentTimeMillis()
+        val cached = barryFarLinesCache
+        if (cached != null && (now - cached.first) < RAW_CACHE_TTL_MS && cached.second.isNotEmpty()) {
+            return cached.second
+        }
+        val text = fetchTextUrl(BARRYFAR_URL, 9000) ?: return emptyList()
+        val lines = decodeSubscriptionLines(text)
+        if (lines.isNotEmpty()) {
+            barryFarLinesCache = now to lines
+        }
+        return lines
+    }
+
+    // -------------------- Stage 1: Near-to-Far TCP Ping Sweep --------------------
+
+    suspend fun measureAllCountriesBestPing(forceRefresh: Boolean = false): Map<String, CountryPingSummary> =
+        coroutineScope {
+            val globalSem = Semaphore(64)
+            val deferreds = SUPPORTED_COUNTRIES.map { country ->
+                async(Dispatchers.IO) {
+                    val pool = getRawNodesForCountry(country.code, forceRefresh = forceRefresh)
+                    if (pool.isEmpty()) {
+                        return@async country.code to CountryPingSummary(country.code, null, 0, 0)
+                    }
+                    // Sample up to 36 diverse candidates per country for fast ~2s full-map sweep
+                    val sample = selectDiverseSample(pool, maxCount = 36)
+                    val measured = sweepTcpLatency(sample, timeoutMs = 1050, sem = globalSem)
+                    val alive = measured.filter { it.latencyMs < 9000 }.sortedBy { it.latencyMs }
+                    if (alive.isNotEmpty()) {
+                        // Merge with any previously cached pinged nodes for this country
+                        val merged = mergePinged(alive, pingedPoolCache[country.code]?.nodes.orEmpty())
+                        pingedPoolCache[country.code] = CachedPingPool(System.currentTimeMillis(), merged)
+                    }
+                    val best = alive.firstOrNull()?.latencyMs
+                    country.code to CountryPingSummary(
+                        countryCode = country.code,
+                        bestPingMs = best,
+                        aliveCount = alive.size,
+                        totalCount = pool.size
+                    )
+                }
+            }
+            deferreds.awaitAll().toMap()
+        }
+
+    private suspend fun getPingSortedNodes(countryCode: String, forceSweep: Boolean = false): List<VpnNode> =
+        withContext(Dispatchers.IO) {
+            val now = System.currentTimeMillis()
+            val customNodes = getCustomNodes().filter { it.country == countryCode }
+            val cached = pingedPoolCache[countryCode]
+            if (!forceSweep && cached != null && (now - cached.measuredAtMs) < PING_CACHE_TTL_MS && cached.nodes.size >= 5) {
+                val merged = (customNodes + cached.nodes).distinctBy { it.id }
+                return@withContext merged.sortedWith(compareBy<VpnNode> { !it.isCustom }.thenBy { it.latencyMs })
+            }
+
+            val rawPool = getRawNodesForCountry(countryCode, forceRefresh = false)
+            if (rawPool.isEmpty()) return@withContext emptyList()
+
+            val sample = selectDiverseSample(rawPool, maxCount = 85)
+            val sem = Semaphore(55)
+            val measured = sweepTcpLatency(sample, timeoutMs = 1150, sem = sem)
+            val alive = measured.filter { it.latencyMs < 9000 }
+                .sortedWith(compareBy<VpnNode> { !it.isCustom }.thenBy { it.latencyMs })
+
+            val finalList = if (alive.isNotEmpty()) alive else sample.take(18)
+            pingedPoolCache[countryCode] = CachedPingPool(now, finalList)
+            finalList
+        }
+
+    private suspend fun sweepTcpLatency(
+        nodes: List<VpnNode>,
+        timeoutMs: Int,
+        sem: Semaphore
+    ): List<VpnNode> = coroutineScope {
+        nodes.map { node ->
+            async(Dispatchers.IO) {
+                sem.withPermit {
+                    val rtt = measureTcpConnectMs(node.host, node.port, timeoutMs)
+                    node.copy(latencyMs = rtt)
+                }
+            }
+        }.awaitAll()
+    }
+
+    private fun measureTcpConnectMs(host: String, port: Int, timeoutMs: Int): Int {
+        val start = System.nanoTime()
+        return try {
+            Socket().use { sock ->
+                sock.connect(InetSocketAddress(host, port), timeoutMs)
+            }
+            max(1, ((System.nanoTime() - start) / 1_000_000L).toInt())
+        } catch (_: Exception) {
+            9999
+        }
+    }
+
+    // -------------------- Stage 2: Instant First-Winner Xray-core Verification --------------------
+
+    suspend fun findFastestWorkingNode(
+        countryCode: String,
+        excludeIds: Set<String> = emptySet(),
+        onProgress: (String) -> Unit = {}
+    ): VpnNode? = withContext(Dispatchers.IO) {
+        ensureXrayEnv()
+        val countryName = COUNTRY_MAP[countryCode]?.nameVi ?: countryCode
+
+        onProgress("Đang quét ping gần → xa ($countryName)...")
+        var candidates = getPingSortedNodes(countryCode, forceSweep = false)
+            .filterNot { it.id in excludeIds }
+
+        if (candidates.isEmpty()) {
+            // Re-fetch & re-sweep fresh if excluded all cached ones
+            candidates = getPingSortedNodes(countryCode, forceSweep = true)
+                .filterNot { it.id in excludeIds }
+        }
+        if (candidates.isEmpty()) return@withContext null
+
+        val maxTest = candidates.take(36)
+        val waveSize = 6
+        var bestFallbackNode: VpnNode? = null
+
+        for (waveStart in maxTest.indices step waveSize) {
+            val wave = maxTest.subList(waveStart, minOf(waveStart + waveSize, maxTest.size))
+            val minTcp = wave.minOfOrNull { it.latencyMs }?.takeIf { it < 9000 }
+            val hint = if (minTcp != null) " (${minTcp}ms)" else ""
+            onProgress("Đang xác thực Xray + Steam$hint...")
+
+            val winner = raceWaveForFirstWinner(wave)
+            if (winner.steamWinner != null) {
+                return@withContext winner.steamWinner
+            }
+            if (winner.fallbackWinner != null) {
+                val curBest = bestFallbackNode
+                if (curBest == null || winner.fallbackWinner.latencyMs < curBest.latencyMs) {
+                    bestFallbackNode = winner.fallbackWinner
+                }
+                // After wave 2, if we already have a verified working Xray node, connect immediately!
+                if (waveStart >= waveSize) {
+                    return@withContext bestFallbackNode
+                }
+            }
+        }
+
+        bestFallbackNode
+    }
+
+    private data class WaveResult(val steamWinner: VpnNode?, val fallbackWinner: VpnNode?)
+
+    private suspend fun raceWaveForFirstWinner(wave: List<VpnNode>): WaveResult = coroutineScope {
+        val steamWinnerDeferred = CompletableDeferred<VpnNode?>()
+        var fallbackCandidate: VpnNode? = null
+        val fallbackLock = Any()
+
+        val scope = CoroutineScope(coroutineContext + SupervisorJob())
+        val jobs = wave.map { node ->
+            scope.launch(Dispatchers.IO) {
+                val cfg = XrayConfigBuilder.buildXrayConfigJson(node, socksPort = 0) ?: return@launch
+
+                // 1. Real Steam HTTPS probe through Xray-core outbound
+                val steamDelay = runCatching {
+                    Libv2ray.measureOutboundDelay(cfg, STEAM_PROBE_URL, 3600L)
+                }.getOrDefault(-1L)
+
+                if (steamDelay > 0L) {
+                    val verifiedNode = node.copy(
+                        latencyMs = steamDelay.toInt(),
+                        verified = true,
+                        steamOk = true
+                    )
+                    if (steamWinnerDeferred.complete(verifiedNode)) {
+                        scope.cancel()
+                    }
+                    return@launch
+                }
+
+                // 2. Secondary probe (gstatic 204) in case Steam briefly throttled
+                val fallbackDelay = runCatching {
+                    Libv2ray.measureOutboundDelay(cfg, FALLBACK_PROBE_URL, 2600L)
+                }.getOrDefault(-1L)
+
+                if (fallbackDelay > 0L) {
+                    val verifiedNode = node.copy(
+                        latencyMs = fallbackDelay.toInt(),
+                        verified = true,
+                        steamOk = false
+                    )
+                    synchronized(fallbackLock) {
+                        val prev = fallbackCandidate
+                        if (prev == null || verifiedNode.latencyMs < prev.latencyMs) {
+                            fallbackCandidate = verifiedNode
+                        }
+                    }
+                }
+            }
+        }
+
+        scope.launch {
+            jobs.forEach { runCatching { it.join() } }
+            if (!steamWinnerDeferred.isCompleted) {
+                steamWinnerDeferred.complete(null)
+            }
+        }
+
+        val steamWinner = steamWinnerDeferred.await()
+        scope.cancel()
+        WaveResult(steamWinner = steamWinner, fallbackWinner = fallbackCandidate)
+    }
+
+    // -------------------- Live Exit IP Verification --------------------
+
+    suspend fun checkCurrentIp(localSocksPort: Int): IpCheckResult? = withContext(Dispatchers.IO) {
+        val proxy = if (localSocksPort > 0) {
+            Proxy(Proxy.Type.SOCKS, InetSocketAddress("127.0.0.1", localSocksPort))
+        } else {
+            Proxy.NO_PROXY
+        }
+
+        val start = System.currentTimeMillis()
+        // Primary: ipwho.is
+        val ipWhoText = fetchTextUrl("https://ipwho.is/", 6500, proxy)
+        if (!ipWhoText.isNullOrBlank()) {
+            val parsed = runCatching {
+                val json = JSONObject(ipWhoText)
+                if (json.optBoolean("success", true) && json.optString("ip").isNotEmpty()) {
+                    val conn = json.optJSONObject("connection")
+                    IpCheckResult(
+                        ip = json.optString("ip"),
+                        country = json.optString("country", ""),
+                        countryCode = json.optString("country_code", ""),
+                        city = json.optString("city", ""),
+                        isp = conn?.optString("isp", "") ?: json.optString("isp", ""),
+                        latencyMs = max(1L, System.currentTimeMillis() - start)
+                    )
+                } else null
+            }.getOrNull()
+            if (parsed != null) return@withContext parsed
+        }
+
+        // Fallback: api.country.is
+        val fallbackStart = System.currentTimeMillis()
+        val fallbackText = fetchTextUrl("https://api.country.is/", 5500, proxy)
+        if (!fallbackText.isNullOrBlank()) {
+            return@withContext runCatching {
+                val json = JSONObject(fallbackText)
+                val ip = json.optString("ip")
+                val cc = json.optString("country")
+                if (ip.isNotEmpty()) {
+                    IpCheckResult(
+                        ip = ip,
+                        country = COUNTRY_MAP[cc]?.nameVi ?: cc,
+                        countryCode = cc,
+                        city = "",
+                        isp = "Xray Tunnel",
+                        latencyMs = max(1L, System.currentTimeMillis() - fallbackStart)
+                    )
+                } else null
+            }.getOrNull()
+        }
+        null
+    }
+
+    // -------------------- Helpers --------------------
+
+    private fun dedupeAndPrioritize(nodes: List<VpnNode>): List<VpnNode> {
+        val seen = HashSet<String>()
+        val unique = mutableListOf<VpnNode>()
+        for (n in nodes) {
+            val key = "${n.protocol.name}:${n.host.lowercase()}:${n.port}"
+            if (n.isCustom || seen.add(key)) {
+                unique.add(n)
+            }
+        }
+        return unique.sortedWith(
+            compareBy<VpnNode> { !it.isCustom }
+                .thenBy { protocolRank(it.protocol) }
+                .thenBy { it.latencyMs }
+        )
+    }
+
+    private fun selectDiverseSample(pool: List<VpnNode>, maxCount: Int): List<VpnNode> {
+        if (pool.size <= maxCount) return pool
+        val customs = pool.filter { it.isCustom }
+        val nonCustom = pool.filterNot { it.isCustom }
+        val byProto = nonCustom.groupBy { it.protocol }
+        val result = mutableListOf<VpnNode>()
+        result.addAll(customs)
+
+        val order = listOf(VpnProtocol.VLESS, VpnProtocol.TROJAN, VpnProtocol.SHADOWSOCKS, VpnProtocol.VMESS, VpnProtocol.SOCKS5, VpnProtocol.HTTP)
+        var idx = 0
+        while (result.size < maxCount) {
+            var addedAny = false
+            for (p in order) {
+                val list = byProto[p] ?: continue
+                if (idx < list.size) {
+                    result.add(list[idx])
+                    addedAny = true
+                    if (result.size >= maxCount) break
+                }
+            }
+            if (!addedAny) break
+            idx++
+        }
+        return result.distinctBy { it.id }
+    }
+
+    private fun mergePinged(fresh: List<VpnNode>, previous: List<VpnNode>): List<VpnNode> {
+        val map = LinkedHashMap<String, VpnNode>()
+        fresh.forEach { map[it.id] = it }
+        previous.forEach { if (it.id !in map) map[it.id] = it }
+        return map.values.sortedWith(compareBy<VpnNode> { !it.isCustom }.thenBy { it.latencyMs }).take(80)
+    }
+
+    private fun protocolRank(p: VpnProtocol): Int = when (p) {
+        VpnProtocol.VLESS -> 0
+        VpnProtocol.TROJAN -> 1
+        VpnProtocol.SHADOWSOCKS -> 2
+        VpnProtocol.VMESS -> 3
+        VpnProtocol.SOCKS5 -> 4
+        VpnProtocol.HTTP -> 5
+    }
+
+    private fun isValidRemoteHost(host: String): Boolean {
+        val h = host.lowercase()
+        if (h.isBlank() || h == "localhost" || h == "127.0.0.1" || h == "0.0.0.0" || h == "::1") return false
+        if (h.startsWith("192.168.") || h.startsWith("10.")) return false
+        return true
+    }
+
+    private fun decodeSubscriptionLines(rawText: String): List<String> {
+        val trimmed = rawText.trim()
+        val hasDirectScheme = trimmed.contains("vless://") ||
+            trimmed.contains("trojan://") ||
+            trimmed.contains("vmess://") ||
+            trimmed.contains("ss://") ||
+            trimmed.contains("socks5://") ||
+            trimmed.contains("http://")
+        val content = if (hasDirectScheme) {
+            trimmed
+        } else {
+            runCatching {
+                val cleaned = trimmed.replace("-", "+").replace("_", "/").replace("\n", "").replace("\r", "")
+                val padded = when (cleaned.length % 4) {
+                    2 -> "$cleaned=="
+                    3 -> "$cleaned="
+                    else -> cleaned
+                }
+                String(Base64.decode(padded, Base64.DEFAULT), StandardCharsets.UTF_8)
+            }.getOrDefault(trimmed)
+        }
+        return content.lineSequence()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() && !it.startsWith("#") }
+            .toList()
+    }
+
+    private fun fetchTextUrl(urlStr: String, timeoutMs: Int, proxy: Proxy = Proxy.NO_PROXY): String? {
+        return try {
+            val conn = (URL(urlStr).openConnection(proxy) as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = timeoutMs
+                readTimeout = timeoutMs
+                instanceFollowRedirects = true
+                setRequestProperty("User-Agent", "AeroGateVPN/2.0 (Android; Xray-core)")
+                setRequestProperty("Accept", "*/*")
+            }
+            val code = conn.responseCode
+            if (code in 200..299) {
+                BufferedReader(InputStreamReader(conn.inputStream, StandardCharsets.UTF_8)).use { it.readText() }
+            } else {
+                null
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun countryMatchKeywords(code: String): List<String> = when (code) {
+        "UA" -> listOf("\uD83C\uDDFA\uD83C\uDDE6", "Ukraine", "Kyiv", "-UA", "_UA", " UA")
+        "JP" -> listOf("\uD83C\uDDEF\uD83C\uDDF5", "Japan", "Tokyo", "Osaka", "-JP", "_JP", " JP")
+        "US" -> listOf("\uD83C\uDDFA\uD83C\uDDF8", "United States", "USA", "Los Angeles", "New York", "-US", "_US", " US")
+        "BR" -> listOf("\uD83C\uDDE7\uD83C\uDDF7", "Brazil", "Sao Paulo", "São Paulo", "-BR", "_BR", " BR")
+        "HK" -> listOf("\uD83C\uDDED\uD83C\uDDF0", "Hong Kong", "HongKong", "-HK", "_HK", " HK")
+        "KR" -> listOf("\uD83C\uDDF0\uD83C\uDDF7", "Korea", "Seoul", "-KR", "_KR", " KR")
+        "SG" -> listOf("\uD83C\uDDF8\uD83C\uDDEC", "Singapore", "-SG", "_SG", " SG")
+        else -> listOf(code)
+    }
+
+    companion object {
+        private const val PREFS_NAME = "aerogate_xray_prefs_v2"
+        private const val KEY_CUSTOM_NODES = "custom_nodes_json"
+        private const val RAW_CACHE_TTL_MS = 10 * 60 * 1000L
+        private const val PING_CACHE_TTL_MS = 3 * 60 * 1000L
+        private const val SOLISPIRIT_BASE = "https://raw.githubusercontent.com/SoliSpirit/v2ray-configs/main/Countries"
+        private const val BARRYFAR_URL = "https://raw.githubusercontent.com/barry-far/V2ray-config/main/All_Configs_Sub.txt"
+        private const val STEAM_PROBE_URL = "https://store.steampowered.com/favicon.ico"
+        private const val FALLBACK_PROBE_URL = "https://www.gstatic.com/generate_204"
+    }
+}
