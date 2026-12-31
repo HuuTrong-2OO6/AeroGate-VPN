@@ -177,7 +177,7 @@ private fun AeroGateScreen() {
     fun acceptTerms() {
         termsAccepted = true
         showTermsDialog = false
-        appPrefs.edit().putBoolean("terms_accepted", true).apply()
+        appPrefs.edit().putBoolean("terms_accepted", true).commit()
     }
 
     fun setLanguage(lang: AppLanguage) {

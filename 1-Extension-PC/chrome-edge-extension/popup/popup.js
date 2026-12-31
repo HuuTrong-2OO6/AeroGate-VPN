@@ -2,6 +2,7 @@ import { HELPER_BASE, CONTINENT_CODES, SUPPORTED_COUNTRIES, COUNTRY_MAP } from '
 import { LANGUAGES, getT } from '../src/i18n.js';
 
 const STORAGE_KEY = 'aerogateState';
+const TERMS_LOCAL_KEY = 'aerogate_terms_accepted_v1';
 
 const els = {
   helperPill: document.getElementById('helperPill'),
@@ -586,8 +587,10 @@ els.chkAcceptTerms.addEventListener('change', () => {
   els.btnAcceptTerms.disabled = !els.chkAcceptTerms.checked;
 });
 
-els.btnAcceptTerms.addEventListener('click', () => {
+els.btnAcceptTerms.addEventListener('click', async () => {
   currentState.termsAccepted = true;
+  try { localStorage.setItem(TERMS_LOCAL_KEY, 'true'); } catch {}
+  try { await chrome.storage.local.set({ [TERMS_LOCAL_KEY]: true }); } catch {}
   chrome.runtime.sendMessage({ type: 'UPDATE_HELPER_SETTINGS', termsAccepted: true });
   els.termsDialog.close();
 });
@@ -643,11 +646,20 @@ chrome.storage.onChanged.addListener((changes, area) => {
 
 populateLanguageSelects();
 populateCountrySelect();
-chrome.storage.local.get(STORAGE_KEY).then((res) => {
-  const stored = res[STORAGE_KEY] || currentState;
+chrome.storage.local.get([STORAGE_KEY, TERMS_LOCAL_KEY]).then((res) => {
+  const localAccepted = (() => {
+    try { return localStorage.getItem(TERMS_LOCAL_KEY) === 'true'; } catch { return false; }
+  })() || Boolean(res[TERMS_LOCAL_KEY]);
+  const stored = { ...(res[STORAGE_KEY] || currentState) };
+  if (localAccepted) stored.termsAccepted = true;
   renderState(stored);
   chrome.runtime.sendMessage({ type: 'SYNC_STATUS' }, (resp) => {
-    const finalSt = resp?.state || stored;
+    const finalSt = { ...(resp?.state || stored) };
+    if (localAccepted || finalSt.termsAccepted) {
+      finalSt.termsAccepted = true;
+      try { localStorage.setItem(TERMS_LOCAL_KEY, 'true'); } catch {}
+      chrome.storage.local.set({ [TERMS_LOCAL_KEY]: true }).catch(() => {});
+    }
     if (resp?.state) renderState(finalSt);
     if (!finalSt.termsAccepted && !els.termsDialog.open) {
       els.chkAcceptTerms.checked = false;

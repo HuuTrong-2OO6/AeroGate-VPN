@@ -27,6 +27,7 @@ const API_PORT = 17890;
 const SOCKS_PORT = 10808;
 const HTTP_PORT = 10809;
 const SOLISPIRIT_BASE = 'https://raw.githubusercontent.com/SoliSpirit/v2ray-configs/main/Countries';
+const RADIKAL_BASE = 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/Countries';
 const BARRYFAR_URL = 'https://raw.githubusercontent.com/barry-far/V2ray-config/main/All_Configs_Sub.txt';
 const STEAM_PROBE_URL = 'https://store.steampowered.com/favicon.ico';
 const FALLBACK_PROBE_URL = 'https://www.gstatic.com/generate_204';
@@ -245,7 +246,7 @@ function countryKeywords(code) {
     AR: ['🇦🇷', 'Argentina', 'Buenos Aires', '-AR', '_AR', ' AR'],
     CO: ['🇨🇴', 'Colombia', 'Bogota', '-CO', '_CO', ' CO'],
     ZA: ['🇿🇦', 'South Africa', 'Johannesburg', '-ZA', '_ZA', ' ZA'],
-    SC: ['🇸🇨', 'Seychelles', '-SC', '_SC', ' SC'],
+    EG: ['🇪🇬', 'Egypt', 'Cairo', '-EG', '_EG', ' EG'],
     NG: ['🇳🇬', 'Nigeria', 'Lagos', '-NG', '_NG', ' NG'],
     AU: ['🇦🇺', 'Australia', 'Sydney', 'Melbourne', '-AU', '_AU', ' AU'],
     NZ: ['🇳🇿', 'New Zealand', 'Auckland', '-NZ', '_NZ', ' NZ'],
@@ -277,19 +278,27 @@ async function getRawNodesForCountry(countryCode, forceRefresh = false) {
   const country = COUNTRY_MAP[countryCode];
   if (!country) return custom;
 
+  const radikalFile = country.soliSpiritFile === 'T%C3%BCrkiye.txt' ? 'Turkey.txt' : country.soliSpiritFile;
   const fetched = [];
-  const soliText = await fetchText(`${SOLISPIRIT_BASE}/${country.soliSpiritFile}`, 8500);
-  if (soliText) {
-    for (const line of decodeSubscriptionLines(soliText)) {
-      const node = parseShareUri(line, countryCode, 'SoliSpirit', false);
+
+  // Pull BOTH SoliSpirit AND 0xRadikal per-country feeds in parallel for maximum reliability
+  const [soliText, radikalText] = await Promise.all([
+    fetchText(`${SOLISPIRIT_BASE}/${country.soliSpiritFile}`, 7500),
+    fetchText(`${RADIKAL_BASE}/${radikalFile}`, 7500)
+  ]);
+
+  for (const [srcName, text] of [['SoliSpirit', soliText], ['0xRadikal', radikalText]]) {
+    if (!text) continue;
+    for (const line of decodeSubscriptionLines(text)) {
+      const node = parseShareUri(line, countryCode, srcName, false);
       if (node && buildOutboundObject(node)) {
         fetched.push(node);
-        if (fetched.length >= 220) break;
+        if (fetched.length >= 260) break;
       }
     }
   }
 
-  if (fetched.length < 20) {
+  if (fetched.length < 35) {
     const barryLines = await getBarryFarLines();
     const kws = countryKeywords(countryCode);
     for (const line of barryLines) {
@@ -299,7 +308,7 @@ async function getRawNodesForCountry(countryCode, forceRefresh = false) {
         const node = parseShareUri(line, countryCode, 'BarryFar', false);
         if (node && buildOutboundObject(node)) {
           fetched.push(node);
-          if (fetched.length >= 140) break;
+          if (fetched.length >= 160) break;
         }
       }
     }
@@ -796,7 +805,7 @@ function buildStatusPayload() {
   const settings = loadSettings();
   return {
     ok: true,
-    helperVersion: '3.0.0',
+    helperVersion: '3.1.0',
     xrayVersion,
     state: runtimeState.state,
     country: runtimeState.country,
@@ -853,7 +862,8 @@ const server = http.createServer(async (req, res) => {
       if (sync) {
         try {
           const winner = await connectCountryFlow(country, rotate);
-          sendJson(res, 200, { ...buildStatusPayload(), ok: Boolean(winner) });
+          const okNow = Boolean(winner && runtimeState.state === 'connected' && runtimeState.node);
+          sendJson(res, okNow ? 200 : 502, { ...buildStatusPayload(), ok: okNow });
         } catch (err) {
           sendJson(res, 502, { ...buildStatusPayload(), ok: false, error: err.message });
         }

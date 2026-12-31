@@ -36,7 +36,7 @@ export const SUPPORTED_COUNTRIES = [
 
   // Africa (3)
   { code: 'ZA', nameVi: 'Nam Phi', nameEn: 'South Africa', flag: '🇿🇦', cityHint: 'Johannesburg', soliSpiritFile: 'South_Africa.txt', continent: 'AF' },
-  { code: 'SC', nameVi: 'Seychelles', nameEn: 'Seychelles', flag: '🇸🇨', cityHint: 'Victoria', soliSpiritFile: 'Seychelles.txt', continent: 'AF' },
+  { code: 'EG', nameVi: 'Ai Cập', nameEn: 'Egypt', flag: '🇪🇬', cityHint: 'Cairo', soliSpiritFile: 'Egypt.txt', continent: 'AF' },
   { code: 'NG', nameVi: 'Nigeria', nameEn: 'Nigeria', flag: '🇳🇬', cityHint: 'Lagos', soliSpiritFile: 'Nigeria.txt', continent: 'AF' },
 
   // Oceania & Pacific (3)

@@ -156,7 +156,7 @@ object AppStrings {
                 "FR" to "France", "CH" to "Switzerland", "TR" to "Turkey", "PL" to "Poland",
                 "US" to "United States", "CA" to "Canada", "MX" to "Mexico",
                 "BR" to "Brazil", "AR" to "Argentina", "CO" to "Colombia",
-                "ZA" to "South Africa", "SC" to "Seychelles", "NG" to "Nigeria",
+                "ZA" to "South Africa", "EG" to "Egypt", "NG" to "Nigeria",
                 "AU" to "Australia", "NZ" to "New Zealand", "ID" to "Indonesia"
             )
         )
@@ -224,7 +224,7 @@ object AppStrings {
                 "FR" to "法国", "CH" to "瑞士", "TR" to "土耳其", "PL" to "波兰",
                 "US" to "美国", "CA" to "加拿大", "MX" to "墨西哥",
                 "BR" to "巴西", "AR" to "阿根廷", "CO" to "哥伦比亚",
-                "ZA" to "南非", "SC" to "塞舌尔", "NG" to "尼日利亚",
+                "ZA" to "南非", "EG" to "埃及", "NG" to "尼日利亚",
                 "AU" to "澳大利亚", "NZ" to "新西兰", "ID" to "印度尼西亚"
             )
         )
@@ -292,7 +292,7 @@ object AppStrings {
                 "FR" to "フランス", "CH" to "スイス", "TR" to "トルコ", "PL" to "ポーランド",
                 "US" to "アメリカ", "CA" to "カナダ", "MX" to "メキシコ",
                 "BR" to "ブラジル", "AR" to "アルゼンチン", "CO" to "コロンビア",
-                "ZA" to "南アフリカ", "SC" to "セーシェル", "NG" to "ナイジェリア",
+                "ZA" to "南アフリカ", "EG" to "エジプト", "NG" to "ナイジェリア",
                 "AU" to "オーストラリア", "NZ" to "ニュージーランド", "ID" to "インドネシア"
             )
         )
@@ -360,7 +360,7 @@ object AppStrings {
                 "FR" to "프랑스", "CH" to "스위스", "TR" to "튀르키예", "PL" to "폴란드",
                 "US" to "미국", "CA" to "캐나다", "MX" to "멕시코",
                 "BR" to "브라질", "AR" to "아르헨티나", "CO" to "콜롬비아",
-                "ZA" to "남아프리카", "SC" to "세이셸", "NG" to "나이지리아",
+                "ZA" to "남아프리카", "EG" to "이집트", "NG" to "나이지리아",
                 "AU" to "호주", "NZ" to "뉴질랜드", "ID" to "인도네시아"
             )
         )
@@ -428,7 +428,7 @@ object AppStrings {
                 "FR" to "Pháp", "CH" to "Thụy Sĩ", "TR" to "Thổ Nhĩ Kỳ", "PL" to "Ba Lan",
                 "US" to "Hoa Kỳ", "CA" to "Canada", "MX" to "Mexico",
                 "BR" to "Brazil", "AR" to "Argentina", "CO" to "Colombia",
-                "ZA" to "Nam Phi", "SC" to "Seychelles", "NG" to "Nigeria",
+                "ZA" to "Nam Phi", "EG" to "Ai Cập", "NG" to "Nigeria",
                 "AU" to "Úc", "NZ" to "New Zealand", "ID" to "Indonesia"
             )
         )
@@ -496,7 +496,7 @@ object AppStrings {
                 "FR" to "Франція", "CH" to "Швейцарія", "TR" to "Туреччина", "PL" to "Польща",
                 "US" to "США", "CA" to "Канада", "MX" to "Мексика",
                 "BR" to "Бразилія", "AR" to "Аргентина", "CO" to "Колумбія",
-                "ZA" to "ПАР", "SC" to "Сейшели", "NG" to "Нігерія",
+                "ZA" to "ПАР", "EG" to "Єгипет", "NG" to "Нігерія",
                 "AU" to "Австралія", "NZ" to "Нова Зеландія", "ID" to "Індонезія"
             )
         )
@@ -564,7 +564,7 @@ object AppStrings {
                 "FR" to "França", "CH" to "Suíça", "TR" to "Turquia", "PL" to "Polônia",
                 "US" to "Estados Unidos", "CA" to "Canadá", "MX" to "México",
                 "BR" to "Brasil", "AR" to "Argentina", "CO" to "Colômbia",
-                "ZA" to "África do Sul", "SC" to "Seicheles", "NG" to "Nigéria",
+                "ZA" to "África do Sul", "EG" to "Egito", "NG" to "Nigéria",
                 "AU" to "Austrália", "NZ" to "Nova Zelândia", "ID" to "Indonésia"
             )
         )

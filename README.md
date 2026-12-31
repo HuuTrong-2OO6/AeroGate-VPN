@@ -43,7 +43,7 @@ Download directly from [GitHub Releases](https://github.com/HuuTrong-2OO6/AeroGa
 | **Europe (8)** | 🇺🇦 Ukraine (`UA`) · 🇩🇪 Germany (`DE`) · 🇬🇧 United Kingdom (`GB`) · 🇳🇱 Netherlands (`NL`) · 🇫🇷 France (`FR`) · 🇨🇭 Switzerland (`CH`) · 🇹🇷 Turkey (`TR`) · 🇵🇱 Poland (`PL`) |
 | **North America (3)** | 🇺🇸 United States (`US`) · 🇨🇦 Canada (`CA`) · 🇲🇽 Mexico (`MX`) |
 | **South America (3)** | 🇧🇷 Brazil (`BR`) · 🇦🇷 Argentina (`AR`) · 🇨🇴 Colombia (`CO`) |
-| **Africa (3)** | 🇿🇦 South Africa (`ZA`) · 🇸🇨 Seychelles (`SC`) · 🇳🇬 Nigeria (`NG`) |
+| **Africa (3)** | 🇿🇦 South Africa (`ZA`) · 🇪🇬 Egypt (`EG`) · 🇳🇬 Nigeria (`NG`) |
 | **Oceania & Pacific (3)** | 🇦🇺 Australia (`AU`) · 🇳🇿 New Zealand (`NZ`) · 🇮🇩 Indonesia (`ID`) |
 
 ---

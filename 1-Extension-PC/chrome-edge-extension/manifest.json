@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "AeroGate VPN — Xray 28 Countries",
   "short_name": "AeroGate VPN",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "Open-source Xray-core VPN (VLESS/REALITY/Trojan/VMess/SS) across 28 global countries on all 6 continents. Near-to-far ping & Steam-verified.",
   "permissions": [
     "proxy",

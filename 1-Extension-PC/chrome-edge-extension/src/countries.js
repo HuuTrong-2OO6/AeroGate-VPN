@@ -35,7 +35,7 @@ export const SUPPORTED_COUNTRIES = [
 
   // Africa (3)
   { code: 'ZA', nameEn: 'South Africa', flag: '🇿🇦', cityHint: 'Johannesburg', continent: 'AF' },
-  { code: 'SC', nameEn: 'Seychelles', flag: '🇸🇨', cityHint: 'Victoria', continent: 'AF' },
+  { code: 'EG', nameEn: 'Egypt', flag: '🇪🇬', cityHint: 'Cairo', continent: 'AF' },
   { code: 'NG', nameEn: 'Nigeria', flag: '🇳🇬', cityHint: 'Lagos', continent: 'AF' },
 
   // Oceania & Pacific (3)

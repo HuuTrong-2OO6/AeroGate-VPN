@@ -50,7 +50,7 @@ val SUPPORTED_COUNTRIES = listOf(
 
     // Africa (3)
     CountryInfo("ZA", "Nam Phi", "South Africa", "\uD83C\uDDFF\uD83C\uDDE6", "Johannesburg", "South_Africa.txt", "AF"),
-    CountryInfo("SC", "Seychelles", "Seychelles", "\uD83C\uDDF8\uD83C\uDDE8", "Victoria", "Seychelles.txt", "AF"),
+    CountryInfo("EG", "Ai Cập", "Egypt", "\uD83C\uDDEA\uD83C\uDDEC", "Cairo", "Egypt.txt", "AF"),
     CountryInfo("NG", "Nigeria", "Nigeria", "\uD83C\uDDF3\uD83C\uDDEC", "Lagos", "Nigeria.txt", "AF"),
 
     // Oceania & Pacific (3)

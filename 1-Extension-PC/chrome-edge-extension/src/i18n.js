@@ -70,7 +70,7 @@ export const TRANSLATIONS = {
       FR: 'France', CH: 'Switzerland', TR: 'Turkey', PL: 'Poland',
       US: 'United States', CA: 'Canada', MX: 'Mexico',
       BR: 'Brazil', AR: 'Argentina', CO: 'Colombia',
-      ZA: 'South Africa', SC: 'Seychelles', NG: 'Nigeria',
+      ZA: 'South Africa', EG: 'Egypt', NG: 'Nigeria',
       AU: 'Australia', NZ: 'New Zealand', ID: 'Indonesia'
     }
   },
@@ -135,7 +135,7 @@ export const TRANSLATIONS = {
       FR: '法国', CH: '瑞士', TR: '土耳其', PL: '波兰',
       US: '美国', CA: '加拿大', MX: '墨西哥',
       BR: '巴西', AR: '阿根廷', CO: '哥伦比亚',
-      ZA: '南非', SC: '塞舌尔', NG: '尼日利亚',
+      ZA: '南非', EG: '埃及', NG: '尼日利亚',
       AU: '澳大利亚', NZ: '新西兰', ID: '印度尼西亚'
     }
   },
@@ -200,7 +200,7 @@ export const TRANSLATIONS = {
       FR: 'フランス', CH: 'スイス', TR: 'トルコ', PL: 'ポーランド',
       US: 'アメリカ', CA: 'カナダ', MX: 'メキシコ',
       BR: 'ブラジル', AR: 'アルゼンチン', CO: 'コロンビア',
-      ZA: '南アフリカ', SC: 'セーシェル', NG: 'ナイジェリア',
+      ZA: '南アフリカ', EG: 'エジプト', NG: 'ナイジェリア',
       AU: 'オーストラリア', NZ: 'ニュージーランド', ID: 'インドネシア'
     }
   },
@@ -265,7 +265,7 @@ export const TRANSLATIONS = {
       FR: '프랑스', CH: '스위스', TR: '튀르키예', PL: '폴란드',
       US: '미국', CA: '캐나다', MX: '멕시코',
       BR: '브라질', AR: '아르헨티나', CO: '콜롬비아',
-      ZA: '남아프리카', SC: '세이셸', NG: '나이지리아',
+      ZA: '남아프리카', EG: '이집트', NG: '나이지리아',
       AU: '호주', NZ: '뉴질랜드', ID: '인도네시아'
     }
   },
@@ -330,7 +330,7 @@ export const TRANSLATIONS = {
       FR: 'Pháp', CH: 'Thụy Sĩ', TR: 'Thổ Nhĩ Kỳ', PL: 'Ba Lan',
       US: 'Hoa Kỳ', CA: 'Canada', MX: 'Mexico',
       BR: 'Brazil', AR: 'Argentina', CO: 'Colombia',
-      ZA: 'Nam Phi', SC: 'Seychelles', NG: 'Nigeria',
+      ZA: 'Nam Phi', EG: 'Ai Cập', NG: 'Nigeria',
       AU: 'Úc', NZ: 'New Zealand', ID: 'Indonesia'
     }
   },
@@ -395,7 +395,7 @@ export const TRANSLATIONS = {
       FR: 'Франція', CH: 'Швейцарія', TR: 'Туреччина', PL: 'Польща',
       US: 'США', CA: 'Канада', MX: 'Мексика',
       BR: 'Бразилія', AR: 'Аргентина', CO: 'Колумбія',
-      ZA: 'ПАР', SC: 'Сейшели', NG: 'Нігерія',
+      ZA: 'ПАР', EG: 'Єгипет', NG: 'Нігерія',
       AU: 'Австралія', NZ: 'Нова Зеландія', ID: 'Індонезія'
     }
   },
@@ -460,7 +460,7 @@ export const TRANSLATIONS = {
       FR: 'França', CH: 'Suíça', TR: 'Turquia', PL: 'Polônia',
       US: 'Estados Unidos', CA: 'Canadá', MX: 'México',
       BR: 'Brasil', AR: 'Argentina', CO: 'Colômbia',
-      ZA: 'África do Sul', SC: 'Seicheles', NG: 'Nigéria',
+      ZA: 'África do Sul', EG: 'Egito', NG: 'Nigéria',
       AU: 'Austrália', NZ: 'Nova Zelândia', ID: 'Indonésia'
     }
   }

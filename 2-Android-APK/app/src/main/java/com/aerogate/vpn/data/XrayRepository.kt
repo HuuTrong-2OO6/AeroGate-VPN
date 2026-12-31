@@ -191,24 +191,28 @@ class XrayRepository(private val context: Context) {
 
             val country = COUNTRY_MAP[countryCode] ?: return@withContext customForCountry
             val fetched = mutableListOf<VpnNode>()
+            val radikalFile = if (country.soliSpiritFile == "T%C3%BCrkiye.txt") "Turkey.txt" else country.soliSpiritFile
 
-            // 1. Primary: SoliSpirit/v2ray-configs per-country file
-            val soliUrl = "$SOLISPIRIT_BASE/${country.soliSpiritFile}"
-            val soliText = fetchTextUrl(soliUrl, 8000)
-            if (!soliText.isNullOrBlank()) {
-                val lines = decodeSubscriptionLines(soliText)
-                for (line in lines) {
-                    val node = XrayConfigBuilder.parseShareUri(line, countryCode, source = "SoliSpirit", isCustom = false)
+            // 1. Primary dual feeds: SoliSpirit + 0xRadikal per-country lists
+            val sources = listOf(
+                "SoliSpirit" to "$SOLISPIRIT_BASE/${country.soliSpiritFile}",
+                "0xRadikal" to "$RADIKAL_BASE/$radikalFile"
+            )
+            for ((srcName, url) in sources) {
+                val txt = fetchTextUrl(url, 7500) ?: continue
+                if (txt.isBlank()) continue
+                for (line in decodeSubscriptionLines(txt)) {
+                    val node = XrayConfigBuilder.parseShareUri(line, countryCode, source = srcName, isCustom = false)
                         ?: continue
                     if (isValidRemoteHost(node.host) && XrayConfigBuilder.buildXrayConfigJson(node, 0) != null) {
                         fetched.add(node)
                     }
-                    if (fetched.size >= 220) break
+                    if (fetched.size >= 260) break
                 }
             }
 
-            // 2. Fallback / Supplement: barry-far/V2ray-config if primary returned fewer than 20 nodes
-            if (fetched.size < 20) {
+            // 2. Supplement: barry-far/V2ray-config if combined returned fewer than 35 nodes
+            if (fetched.size < 35) {
                 val barryLines = getBarryFarLines()
                 val keywords = countryMatchKeywords(countryCode)
                 for (line in barryLines) {
@@ -220,7 +224,7 @@ class XrayRepository(private val context: Context) {
                         if (isValidRemoteHost(node.host) && XrayConfigBuilder.buildXrayConfigJson(node, 0) != null) {
                             fetched.add(node)
                         }
-                        if (fetched.size >= 140) break
+                        if (fetched.size >= 160) break
                     }
                 }
             }
@@ -637,7 +641,7 @@ class XrayRepository(private val context: Context) {
         "AR" -> listOf("\uD83C\uDDE6\uD83C\uDDF7", "Argentina", "Buenos Aires", "-AR", "_AR", " AR")
         "CO" -> listOf("\uD83C\uDDE8\uD83C\uDDF4", "Colombia", "Bogota", "-CO", "_CO", " CO")
         "ZA" -> listOf("\uD83C\uDDFF\uD83C\uDDE6", "South Africa", "Johannesburg", "-ZA", "_ZA", " ZA")
-        "SC" -> listOf("\uD83C\uDDF8\uD83C\uDDE8", "Seychelles", "-SC", "_SC", " SC")
+        "EG" -> listOf("\uD83C\uDDEA\uD83C\uDDEC", "Egypt", "Cairo", "-EG", "_EG", " EG")
         "NG" -> listOf("\uD83C\uDDF3\uD83C\uDDEC", "Nigeria", "Lagos", "-NG", "_NG", " NG")
         "AU" -> listOf("\uD83C\uDDE6\uD83C\uDDFA", "Australia", "Sydney", "Melbourne", "-AU", "_AU", " AU")
         "NZ" -> listOf("\uD83C\uDDF3\uD83C\uDDFF", "New Zealand", "Auckland", "-NZ", "_NZ", " NZ")
@@ -651,6 +655,7 @@ class XrayRepository(private val context: Context) {
         private const val RAW_CACHE_TTL_MS = 10 * 60 * 1000L
         private const val PING_CACHE_TTL_MS = 3 * 60 * 1000L
         private const val SOLISPIRIT_BASE = "https://raw.githubusercontent.com/SoliSpirit/v2ray-configs/main/Countries"
+        private const val RADIKAL_BASE = "https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/Countries"
         private const val BARRYFAR_URL = "https://raw.githubusercontent.com/barry-far/V2ray-config/main/All_Configs_Sub.txt"
         private const val STEAM_PROBE_URL = "https://store.steampowered.com/favicon.ico"
         private const val FALLBACK_PROBE_URL = "https://www.gstatic.com/generate_204"
