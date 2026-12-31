@@ -3,6 +3,9 @@ import { HELPER_BASE, COUNTRY_MAP } from './countries.js';
 const STORAGE_KEY = 'aerogateState';
 const DEFAULT_STATE = {
   language: 'en',
+  termsAccepted: false,
+  dnsServer: '1.1.1.1',
+  systemProxy: false,
   helperOnline: false,
   xrayVersion: '',
   status: 'disconnected', // disconnected | connecting | connected | error
@@ -142,6 +145,9 @@ async function syncFromHelper() {
     status: d.state || 'disconnected',
     selectedCountry: d.country || cur.selectedCountry || 'JP',
     activeNode: d.node || null,
+    dnsServer: d.dnsServer || cur.dnsServer || '1.1.1.1',
+    systemProxy: typeof d.systemProxy === 'boolean' ? d.systemProxy : Boolean(cur.systemProxy),
+    termsAccepted: Boolean(cur.termsAccepted || d.termsAccepted),
     connectingStep: d.connectingStep || '',
     connectingStepMeta: d.connectingStepMeta || null,
     connectedSince: d.connectedSince || 0,
@@ -296,6 +302,21 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
 
   if (msg.type === 'SET_LANGUAGE') {
     patchState({ language: String(msg.language || 'en') }).then(() => sendResponse({ ok: true }));
+    return true;
+  }
+
+  if (msg.type === 'UPDATE_HELPER_SETTINGS') {
+    const patch = {};
+    if (typeof msg.dnsServer === 'string') patch.dnsServer = msg.dnsServer;
+    if (typeof msg.systemProxy === 'boolean') patch.systemProxy = msg.systemProxy;
+    if (typeof msg.termsAccepted === 'boolean') patch.termsAccepted = msg.termsAccepted;
+    patchState(patch).then(async () => {
+      const r = await helperFetch('/api/settings', {
+        method: 'POST',
+        body: JSON.stringify(patch)
+      }, 3500);
+      sendResponse({ ok: r.ok || Boolean(patch.termsAccepted), data: r.data, error: r.data?.error });
+    });
     return true;
   }
 

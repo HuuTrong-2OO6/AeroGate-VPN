@@ -250,19 +250,21 @@ class XrayRepository(private val context: Context) {
 
     suspend fun measureAllCountriesBestPing(forceRefresh: Boolean = false): Map<String, CountryPingSummary> =
         coroutineScope {
-            val globalSem = Semaphore(64)
+            val fetchSem = Semaphore(10)
+            val pingSem = Semaphore(64)
             val deferreds = SUPPORTED_COUNTRIES.map { country ->
                 async(Dispatchers.IO) {
-                    val pool = getRawNodesForCountry(country.code, forceRefresh = forceRefresh)
+                    val pool = fetchSem.withPermit {
+                        getRawNodesForCountry(country.code, forceRefresh = forceRefresh)
+                    }
                     if (pool.isEmpty()) {
                         return@async country.code to CountryPingSummary(country.code, null, 0, 0)
                     }
-                    // Sample up to 36 diverse candidates per country for fast ~2s full-map sweep
-                    val sample = selectDiverseSample(pool, maxCount = 36)
-                    val measured = sweepTcpLatency(sample, timeoutMs = 1050, sem = globalSem)
+                    // Sample 12 diverse candidates per country so 28 countries finish in ~2.5s
+                    val sample = selectDiverseSample(pool, maxCount = 12)
+                    val measured = sweepTcpLatency(sample, timeoutMs = 950, sem = pingSem)
                     val alive = measured.filter { it.latencyMs < 9000 }.sortedBy { it.latencyMs }
                     if (alive.isNotEmpty()) {
-                        // Merge with any previously cached pinged nodes for this country
                         val merged = mergePinged(alive, pingedPoolCache[country.code]?.nodes.orEmpty())
                         pingedPoolCache[country.code] = CachedPingPool(System.currentTimeMillis(), merged)
                     }
@@ -283,7 +285,7 @@ class XrayRepository(private val context: Context) {
             val now = System.currentTimeMillis()
             val customNodes = getCustomNodes().filter { it.country == countryCode }
             val cached = pingedPoolCache[countryCode]
-            if (!forceSweep && cached != null && (now - cached.measuredAtMs) < PING_CACHE_TTL_MS && cached.nodes.size >= 5) {
+            if (!forceSweep && cached != null && (now - cached.measuredAtMs) < PING_CACHE_TTL_MS && cached.nodes.size >= 15) {
                 val merged = (customNodes + cached.nodes).distinctBy { it.id }
                 return@withContext merged.sortedWith(compareBy<VpnNode> { !it.isCustom }.thenBy { it.latencyMs })
             }
@@ -612,13 +614,34 @@ class XrayRepository(private val context: Context) {
     }
 
     private fun countryMatchKeywords(code: String): List<String> = when (code) {
-        "UA" -> listOf("\uD83C\uDDFA\uD83C\uDDE6", "Ukraine", "Kyiv", "-UA", "_UA", " UA")
         "JP" -> listOf("\uD83C\uDDEF\uD83C\uDDF5", "Japan", "Tokyo", "Osaka", "-JP", "_JP", " JP")
-        "US" -> listOf("\uD83C\uDDFA\uD83C\uDDF8", "United States", "USA", "Los Angeles", "New York", "-US", "_US", " US")
-        "BR" -> listOf("\uD83C\uDDE7\uD83C\uDDF7", "Brazil", "Sao Paulo", "São Paulo", "-BR", "_BR", " BR")
+        "SG" -> listOf("\uD83C\uDDF8\uD83C\uDDEC", "Singapore", "-SG", "_SG", " SG")
         "HK" -> listOf("\uD83C\uDDED\uD83C\uDDF0", "Hong Kong", "HongKong", "-HK", "_HK", " HK")
         "KR" -> listOf("\uD83C\uDDF0\uD83C\uDDF7", "Korea", "Seoul", "-KR", "_KR", " KR")
-        "SG" -> listOf("\uD83C\uDDF8\uD83C\uDDEC", "Singapore", "-SG", "_SG", " SG")
+        "TW" -> listOf("\uD83C\uDDF9\uD83C\uDDFC", "Taiwan", "Taipei", "-TW", "_TW", " TW")
+        "IN" -> listOf("\uD83C\uDDEE\uD83C\uDDF3", "India", "Mumbai", "Bangalore", "-IN", "_IN", " IN")
+        "TH" -> listOf("\uD83C\uDDF9\uD83C\uDDED", "Thailand", "Bangkok", "-TH", "_TH", " TH")
+        "AE" -> listOf("\uD83C\uDDE6\uD83C\uDDEA", "UAE", "Dubai", "Emirates", "-AE", "_AE", " AE")
+        "UA" -> listOf("\uD83C\uDDFA\uD83C\uDDE6", "Ukraine", "Kyiv", "-UA", "_UA", " UA")
+        "DE" -> listOf("\uD83C\uDDE9\uD83C\uDDEA", "Germany", "Frankfurt", "Berlin", "-DE", "_DE", " DE")
+        "GB" -> listOf("\uD83C\uDDEC\uD83C\uDDE7", "United Kingdom", "London", "-UK", "-GB", " UK", " GB")
+        "NL" -> listOf("\uD83C\uDDF3\uD83C\uDDF1", "Netherlands", "Amsterdam", "-NL", "_NL", " NL")
+        "FR" -> listOf("\uD83C\uDDEB\uD83C\uDDF7", "France", "Paris", "-FR", "_FR", " FR")
+        "CH" -> listOf("\uD83C\uDDE8\uD83C\uDDED", "Switzerland", "Zurich", "-CH", "_CH", " CH")
+        "TR" -> listOf("\uD83C\uDDF9\uD83C\uDDF7", "Turkey", "Türkiye", "Istanbul", "-TR", "_TR", " TR")
+        "PL" -> listOf("\uD83C\uDDF5\uD83C\uDDF1", "Poland", "Warsaw", "-PL", "_PL", " PL")
+        "US" -> listOf("\uD83C\uDDFA\uD83C\uDDF8", "United States", "USA", "Los Angeles", "New York", "-US", "_US", " US")
+        "CA" -> listOf("\uD83C\uDDE8\uD83C\uDDE6", "Canada", "Toronto", "Montreal", "-CA", "_CA", " CA")
+        "MX" -> listOf("\uD83C\uDDF2\uD83C\uDDFD", "Mexico", "-MX", "_MX", " MX")
+        "BR" -> listOf("\uD83C\uDDE7\uD83C\uDDF7", "Brazil", "Sao Paulo", "São Paulo", "-BR", "_BR", " BR")
+        "AR" -> listOf("\uD83C\uDDE6\uD83C\uDDF7", "Argentina", "Buenos Aires", "-AR", "_AR", " AR")
+        "CO" -> listOf("\uD83C\uDDE8\uD83C\uDDF4", "Colombia", "Bogota", "-CO", "_CO", " CO")
+        "ZA" -> listOf("\uD83C\uDDFF\uD83C\uDDE6", "South Africa", "Johannesburg", "-ZA", "_ZA", " ZA")
+        "SC" -> listOf("\uD83C\uDDF8\uD83C\uDDE8", "Seychelles", "-SC", "_SC", " SC")
+        "NG" -> listOf("\uD83C\uDDF3\uD83C\uDDEC", "Nigeria", "Lagos", "-NG", "_NG", " NG")
+        "AU" -> listOf("\uD83C\uDDE6\uD83C\uDDFA", "Australia", "Sydney", "Melbourne", "-AU", "_AU", " AU")
+        "NZ" -> listOf("\uD83C\uDDF3\uD83C\uDDFF", "New Zealand", "Auckland", "-NZ", "_NZ", " NZ")
+        "ID" -> listOf("\uD83C\uDDEE\uD83C\uDDE9", "Indonesia", "Jakarta", "-ID", "_ID", " ID")
         else -> listOf(code)
     }
 

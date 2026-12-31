@@ -1,0 +1,19 @@
+[English](README.md) | [简体中文](README-zh.md) | [日本語](README-ja.md) | [Tiếng Việt](README-vi.md)
+
+# AeroGate VPN v3.0（Xray-core 全球版）
+
+开源 **Xray-core v26.12.31** VPN 客户端，支持 **VLESS / REALITY / Trojan / VMess / Shadowsocks / SOCKS5 / HTTP**，覆盖 **6 大洲 28 个热门国家/地区**，支持 **自定义 DNS**、**Windows 后台服务安装器 (`AeroGate-VPNSetup.exe`)** 与 **Android 独立 APK**。
+
+### 核心特性
+- **Windows 图形化安装程序 (`AeroGate-VPNSetup.exe`)**：包含 **MIT 开源协议与使用条款确认**、**自定义 DNS**（Cloudflare `1.1.1.1`、Google `8.8.8.8`、AdGuard 去广告 `94.140.14.14`、Quad9 `9.9.9.9` 或自定义 IP）、**Windows 后台开机自启服务** 以及 **全局系统代理**（Steam 客户端、游戏启动器与 Chrome/Edge 均适用）。
+- **Android 独立客户端 (`AeroGateVPN-Android.apk`)**：内置原生 `AndroidLibXrayLite` (`libv2ray.aar`) 与 `hev-socks5-tunnel`，支持自定义 DNS 与全设备 IPv4/IPv6 路由。
+- **延迟由近到远自动排序 + Steam 实测验证**：4 秒内完成 28 国测速，自动拦截 QUIC `UDP/443`，流畅访问 Steam 及海外充值页面。
+- **内置 7 种界面语言**：English（默认）、中文 (简体)、日本語、한국어、Tiếng Việt、Українська、Português (BR)。
+
+### 下载与安装
+前往 [GitHub Releases](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases) 下载：
+1. **Windows 电脑**：下载 **`AeroGate-VPNSetup.exe`** 双击按向导安装（或下载便携包 `AeroGateVPN-Extension-Windows.zip`，参考 [`1-Extension-PC/READSETUP.md`](1-Extension-PC/READSETUP.md)）。
+2. **Android 手机**：下载 **`AeroGateVPN-Android.apk`** 直接安装即可使用。
+
+### 开源协议与条款
+本项目基于 **[MIT License](LICENSE)** 开源，使用前请阅读 **[使用条款与隐私政策](TERMS_AND_PRIVACY.md)** 及 **[第三方开源组件声明](THIRD_PARTY_LICENSES.md)**。

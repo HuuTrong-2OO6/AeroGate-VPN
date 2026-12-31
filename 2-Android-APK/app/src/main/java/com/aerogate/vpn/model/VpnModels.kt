@@ -11,17 +11,52 @@ data class CountryInfo(
     val nameEn: String,
     val flag: String,
     val cityHint: String,
-    val soliSpiritFile: String
+    val soliSpiritFile: String,
+    val continent: String // AS, EU, NA, SA, AF, OC
 )
 
+val CONTINENT_CODES = listOf("ALL", "AS", "EU", "NA", "SA", "AF", "OC")
+
 val SUPPORTED_COUNTRIES = listOf(
-    CountryInfo("UA", "Ukraine", "Ukraine", "\uD83C\uDDFA\uD83C\uDDE6", "Kyiv", "Ukraine.txt"),
-    CountryInfo("JP", "Nhật Bản", "Japan", "\uD83C\uDDEF\uD83C\uDDF5", "Tokyo", "Japan.txt"),
-    CountryInfo("US", "Hoa Kỳ", "United States", "\uD83C\uDDFA\uD83C\uDDF8", "New York / LA", "United_States.txt"),
-    CountryInfo("BR", "Brazil", "Brazil", "\uD83C\uDDE7\uD83C\uDDF7", "São Paulo", "Brazil.txt"),
-    CountryInfo("HK", "Hồng Kông", "Hong Kong", "\uD83C\uDDED\uD83C\uDDF0", "Hong Kong", "Hong_Kong.txt"),
-    CountryInfo("KR", "Hàn Quốc", "South Korea", "\uD83C\uDDF0\uD83C\uDDF7", "Seoul", "South_Korea.txt"),
-    CountryInfo("SG", "Singapore", "Singapore", "\uD83C\uDDF8\uD83C\uDDEC", "Singapore", "Singapore.txt")
+    // Asia (8)
+    CountryInfo("JP", "Nhật Bản", "Japan", "\uD83C\uDDEF\uD83C\uDDF5", "Tokyo", "Japan.txt", "AS"),
+    CountryInfo("SG", "Singapore", "Singapore", "\uD83C\uDDF8\uD83C\uDDEC", "Singapore", "Singapore.txt", "AS"),
+    CountryInfo("HK", "Hồng Kông", "Hong Kong", "\uD83C\uDDED\uD83C\uDDF0", "Hong Kong", "Hong_Kong.txt", "AS"),
+    CountryInfo("KR", "Hàn Quốc", "South Korea", "\uD83C\uDDF0\uD83C\uDDF7", "Seoul", "South_Korea.txt", "AS"),
+    CountryInfo("TW", "Đài Loan", "Taiwan", "\uD83C\uDDF9\uD83C\uDDFC", "Taipei", "Taiwan.txt", "AS"),
+    CountryInfo("IN", "Ấn Độ", "India", "\uD83C\uDDEE\uD83C\uDDF3", "Mumbai", "India.txt", "AS"),
+    CountryInfo("TH", "Thái Lan", "Thailand", "\uD83C\uDDF9\uD83C\uDDED", "Bangkok", "Thailand.txt", "AS"),
+    CountryInfo("AE", "UAE (Dubai)", "UAE", "\uD83C\uDDE6\uD83C\uDDEA", "Dubai", "United_Arab_Emirates.txt", "AS"),
+
+    // Europe (8)
+    CountryInfo("UA", "Ukraine", "Ukraine", "\uD83C\uDDFA\uD83C\uDDE6", "Kyiv", "Ukraine.txt", "EU"),
+    CountryInfo("DE", "Đức", "Germany", "\uD83C\uDDE9\uD83C\uDDEA", "Frankfurt", "Germany.txt", "EU"),
+    CountryInfo("GB", "Anh Quốc", "United Kingdom", "\uD83C\uDDEC\uD83C\uDDE7", "London", "United_Kingdom.txt", "EU"),
+    CountryInfo("NL", "Hà Lan", "Netherlands", "\uD83C\uDDF3\uD83C\uDDF1", "Amsterdam", "The_Netherlands.txt", "EU"),
+    CountryInfo("FR", "Pháp", "France", "\uD83C\uDDEB\uD83C\uDDF7", "Paris", "France.txt", "EU"),
+    CountryInfo("CH", "Thụy Sĩ", "Switzerland", "\uD83C\uDDE8\uD83C\uDDED", "Zurich", "Switzerland.txt", "EU"),
+    CountryInfo("TR", "Thổ Nhĩ Kỳ", "Turkey", "\uD83C\uDDF9\uD83C\uDDF7", "Istanbul", "T%C3%BCrkiye.txt", "EU"),
+    CountryInfo("PL", "Ba Lan", "Poland", "\uD83C\uDDF5\uD83C\uDDF1", "Warsaw", "Poland.txt", "EU"),
+
+    // North America (3)
+    CountryInfo("US", "Hoa Kỳ", "United States", "\uD83C\uDDFA\uD83C\uDDF8", "New York / LA", "United_States.txt", "NA"),
+    CountryInfo("CA", "Canada", "Canada", "\uD83C\uDDE8\uD83C\uDDE6", "Toronto", "Canada.txt", "NA"),
+    CountryInfo("MX", "Mexico", "Mexico", "\uD83C\uDDF2\uD83C\uDDFD", "Mexico City", "Mexico.txt", "NA"),
+
+    // South America (3)
+    CountryInfo("BR", "Brazil", "Brazil", "\uD83C\uDDE7\uD83C\uDDF7", "São Paulo", "Brazil.txt", "SA"),
+    CountryInfo("AR", "Argentina", "Argentina", "\uD83C\uDDE6\uD83C\uDDF7", "Buenos Aires", "Argentina.txt", "SA"),
+    CountryInfo("CO", "Colombia", "Colombia", "\uD83C\uDDE8\uD83C\uDDF4", "Bogotá", "Colombia.txt", "SA"),
+
+    // Africa (3)
+    CountryInfo("ZA", "Nam Phi", "South Africa", "\uD83C\uDDFF\uD83C\uDDE6", "Johannesburg", "South_Africa.txt", "AF"),
+    CountryInfo("SC", "Seychelles", "Seychelles", "\uD83C\uDDF8\uD83C\uDDE8", "Victoria", "Seychelles.txt", "AF"),
+    CountryInfo("NG", "Nigeria", "Nigeria", "\uD83C\uDDF3\uD83C\uDDEC", "Lagos", "Nigeria.txt", "AF"),
+
+    // Oceania & Pacific (3)
+    CountryInfo("AU", "Úc", "Australia", "\uD83C\uDDE6\uD83C\uDDFA", "Sydney", "Australia.txt", "OC"),
+    CountryInfo("NZ", "New Zealand", "New Zealand", "\uD83C\uDDF3\uD83C\uDDFF", "Auckland", "New_Zealand.txt", "OC"),
+    CountryInfo("ID", "Indonesia", "Indonesia", "\uD83C\uDDEE\uD83C\uDDE9", "Jakarta / Bali", "Indonesia.txt", "OC")
 )
 
 val COUNTRY_MAP: Map<String, CountryInfo> = SUPPORTED_COUNTRIES.associateBy { it.code }

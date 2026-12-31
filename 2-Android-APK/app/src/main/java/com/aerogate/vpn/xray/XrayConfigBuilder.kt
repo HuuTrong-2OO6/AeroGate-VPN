@@ -71,13 +71,23 @@ object XrayConfigBuilder {
      * - Tunnel mode (socksPort > 0): listens on 127.0.0.1:socksPort with SOCKS5 TCP+UDP + sniffing + QUIC block
      * - Outbound-delay test mode (socksPort == 0): minimal outbound-only config for Libv2ray.measureOutboundDelay()
      */
-    fun buildXrayConfigJson(node: VpnNode, socksPort: Int): String? {
+    fun buildXrayConfigJson(node: VpnNode, socksPort: Int, dnsServer: String = "1.1.1.1"): String? {
         val outbound = buildOutbound(node) ?: return null
 
         val root = JSONObject()
         root.put("log", JSONObject().put("loglevel", "warning"))
 
         if (socksPort > 0) {
+            val cleanDns = dnsServer.trim().takeIf {
+                it.matches(Regex("""^\d{1,3}(\.\d{1,3}){3}$"""))
+            } ?: "1.1.1.1"
+            val dnsArr = JSONArray().put(cleanDns)
+            if (cleanDns != "1.1.1.1") dnsArr.put("1.1.1.1") else dnsArr.put("8.8.8.8")
+            root.put("dns", JSONObject().apply {
+                put("servers", dnsArr)
+                put("queryStrategy", "UseIP")
+            })
+
             val socksInbound = JSONObject().apply {
                 put("tag", "socks-in")
                 put("listen", "127.0.0.1")

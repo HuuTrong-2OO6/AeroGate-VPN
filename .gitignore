@@ -12,6 +12,7 @@ Thumbs.db
 # Runtime & user-private configs
 1-Extension-PC/core/runtime/
 1-Extension-PC/core/custom-nodes.json
+1-Extension-PC/core/settings.json
 
 # Large binary cores & release builds (distributed via GitHub Releases or auto-downloaded by Run-AeroGate-VPN.bat)
 2-Android-APK/app/libs/libv2ray.aar

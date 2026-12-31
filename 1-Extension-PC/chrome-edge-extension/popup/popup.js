@@ -1,4 +1,4 @@
-import { HELPER_BASE, SUPPORTED_COUNTRIES, COUNTRY_MAP } from '../src/countries.js';
+import { HELPER_BASE, CONTINENT_CODES, SUPPORTED_COUNTRIES, COUNTRY_MAP } from '../src/countries.js';
 import { LANGUAGES, getT } from '../src/i18n.js';
 
 const STORAGE_KEY = 'aerogateState';
@@ -24,6 +24,7 @@ const els = {
   countriesTitle: document.getElementById('countriesTitle'),
   countriesSubtitle: document.getElementById('countriesSubtitle'),
   btnPingAll: document.getElementById('btnPingAll'),
+  continentBar: document.getElementById('continentBar'),
   countryList: document.getElementById('countryList'),
   btnAddConfig: document.getElementById('btnAddConfig'),
   btnSettings: document.getElementById('btnSettings'),
@@ -40,6 +41,11 @@ const els = {
   settingsDialog: document.getElementById('settingsDialog'),
   settingsModalTitle: document.getElementById('settingsModalTitle'),
   languageLabel: document.getElementById('languageLabel'),
+  dnsSelect: document.getElementById('dnsSelect'),
+  customDnsRow: document.getElementById('customDnsRow'),
+  customDnsInput: document.getElementById('customDnsInput'),
+  btnSaveDns: document.getElementById('btnSaveDns'),
+  chkSystemProxy: document.getElementById('chkSystemProxy'),
   webrtcLabel: document.getElementById('webrtcLabel'),
   chkWebrtc: document.getElementById('chkWebrtc'),
   btnExportJson: document.getElementById('btnExportJson'),
@@ -51,11 +57,21 @@ const els = {
   customCountSpan: document.getElementById('customCountSpan'),
   customList: document.getElementById('customList'),
   settingsMsg: document.getElementById('settingsMsg'),
-  btnCloseSettings: document.getElementById('btnCloseSettings')
+  btnViewTerms: document.getElementById('btnViewTerms'),
+  btnCloseSettings: document.getElementById('btnCloseSettings'),
+  termsDialog: document.getElementById('termsDialog'),
+  chkAcceptTerms: document.getElementById('chkAcceptTerms'),
+  btnAcceptTerms: document.getElementById('btnAcceptTerms')
 };
+
+const PRESET_DNS = new Set(['1.1.1.1', '8.8.8.8', '94.140.14.14', '9.9.9.9']);
 
 let currentState = {
   language: 'en',
+  selectedContinent: 'ALL',
+  termsAccepted: false,
+  dnsServer: '1.1.1.1',
+  systemProxy: false,
   helperOnline: false,
   xrayVersion: '',
   status: 'disconnected',
@@ -79,7 +95,7 @@ function t() {
 }
 
 function countryName(code) {
-  return t().countries[code] || COUNTRY_MAP[code]?.nameVi || code;
+  return t().countries[code] || COUNTRY_MAP[code]?.nameEn || code;
 }
 
 function formatDuration(sec) {
@@ -218,7 +234,19 @@ function renderState(st) {
   els.btnPingAll.disabled = Boolean(currentState.scanningPings);
   els.btnPingAll.textContent = currentState.scanningPings ? tr.pingingBtn : tr.pingBtn;
   els.chkWebrtc.checked = currentState.webrtcProtection !== false;
+  els.chkSystemProxy.checked = Boolean(currentState.systemProxy);
 
+  const curDns = currentState.dnsServer || '1.1.1.1';
+  if (PRESET_DNS.has(curDns)) {
+    els.dnsSelect.value = curDns;
+    els.customDnsRow.hidden = true;
+  } else {
+    els.dnsSelect.value = 'custom';
+    els.customDnsInput.value = curDns;
+    els.customDnsRow.hidden = false;
+  }
+
+  renderContinents();
   renderCountries();
 }
 
@@ -232,10 +260,36 @@ function updateConnectedSubtitle() {
   els.heroSub.textContent = `${n.protocol} · ${n.latencyMs}ms${steamBadge} · ${formatDuration(elapsed)}`;
 }
 
+function renderContinents() {
+  const tr = t();
+  const active = currentState.selectedContinent || 'ALL';
+  els.continentBar.innerHTML = '';
+  for (const code of CONTINENT_CODES) {
+    const count = code === 'ALL'
+      ? SUPPORTED_COUNTRIES.length
+      : SUPPORTED_COUNTRIES.filter((c) => c.continent === code).length;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'continent-chip';
+    btn.dataset.active = String(active === code);
+    btn.textContent = `${tr.continents[code] || code} (${count})`;
+    btn.addEventListener('click', () => {
+      currentState.selectedContinent = code;
+      renderContinents();
+      renderCountries();
+    });
+    els.continentBar.appendChild(btn);
+  }
+}
+
 function renderCountries() {
   const tr = t();
   const pings = currentState.countryPings || {};
-  const sorted = [...SUPPORTED_COUNTRIES].sort((a, b) => {
+  const continent = currentState.selectedContinent || 'ALL';
+  const filtered = continent === 'ALL'
+    ? SUPPORTED_COUNTRIES
+    : SUPPORTED_COUNTRIES.filter((c) => c.continent === continent);
+  const sorted = [...filtered].sort((a, b) => {
     const pa = pings[a.code]?.bestPingMs ?? 999999;
     const pb = pings[b.code]?.bestPingMs ?? 999999;
     if (pa !== pb) return pa - pb;
@@ -483,6 +537,65 @@ els.chkWebrtc.addEventListener('change', () => {
   chrome.runtime.sendMessage({ type: 'SET_WEBRTC', enabled: els.chkWebrtc.checked });
 });
 
+els.chkSystemProxy.addEventListener('change', () => {
+  const enabled = els.chkSystemProxy.checked;
+  currentState.systemProxy = enabled;
+  chrome.runtime.sendMessage({ type: 'UPDATE_HELPER_SETTINGS', systemProxy: enabled }, (res) => {
+    els.settingsMsg.textContent = res?.ok ? `System Proxy: ${enabled ? 'ON' : 'OFF'}` : t().helperNotRunningErr;
+    els.settingsMsg.hidden = false;
+  });
+});
+
+els.dnsSelect.addEventListener('change', () => {
+  if (els.dnsSelect.value === 'custom') {
+    els.customDnsRow.hidden = false;
+    els.customDnsInput.focus();
+    return;
+  }
+  els.customDnsRow.hidden = true;
+  const dns = els.dnsSelect.value;
+  currentState.dnsServer = dns;
+  chrome.runtime.sendMessage({ type: 'UPDATE_HELPER_SETTINGS', dnsServer: dns }, (res) => {
+    els.settingsMsg.textContent = res?.ok ? `DNS updated: ${dns}` : (res?.error || t().helperNotRunningErr);
+    els.settingsMsg.hidden = false;
+  });
+});
+
+els.btnSaveDns.addEventListener('click', () => {
+  const dns = els.customDnsInput.value.trim();
+  if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(dns)) {
+    els.settingsMsg.textContent = 'Please enter a valid IPv4 DNS (e.g. 1.0.0.1).';
+    els.settingsMsg.hidden = false;
+    return;
+  }
+  currentState.dnsServer = dns;
+  chrome.runtime.sendMessage({ type: 'UPDATE_HELPER_SETTINGS', dnsServer: dns }, (res) => {
+    els.settingsMsg.textContent = res?.ok ? `DNS updated: ${dns}` : (res?.error || t().helperNotRunningErr);
+    els.settingsMsg.hidden = false;
+  });
+});
+
+els.btnViewTerms.addEventListener('click', () => {
+  els.settingsDialog.close();
+  els.chkAcceptTerms.checked = Boolean(currentState.termsAccepted);
+  els.btnAcceptTerms.disabled = !els.chkAcceptTerms.checked;
+  els.termsDialog.showModal();
+});
+
+els.chkAcceptTerms.addEventListener('change', () => {
+  els.btnAcceptTerms.disabled = !els.chkAcceptTerms.checked;
+});
+
+els.btnAcceptTerms.addEventListener('click', () => {
+  currentState.termsAccepted = true;
+  chrome.runtime.sendMessage({ type: 'UPDATE_HELPER_SETTINGS', termsAccepted: true });
+  els.termsDialog.close();
+});
+
+els.termsDialog.addEventListener('cancel', (e) => {
+  if (!currentState.termsAccepted) e.preventDefault();
+});
+
 els.btnExportJson.addEventListener('click', async () => {
   const tr = t();
   try {
@@ -531,9 +644,16 @@ chrome.storage.onChanged.addListener((changes, area) => {
 populateLanguageSelects();
 populateCountrySelect();
 chrome.storage.local.get(STORAGE_KEY).then((res) => {
-  renderState(res[STORAGE_KEY] || currentState);
+  const stored = res[STORAGE_KEY] || currentState;
+  renderState(stored);
   chrome.runtime.sendMessage({ type: 'SYNC_STATUS' }, (resp) => {
-    if (resp?.state) renderState(resp.state);
+    const finalSt = resp?.state || stored;
+    if (resp?.state) renderState(finalSt);
+    if (!finalSt.termsAccepted && !els.termsDialog.open) {
+      els.chkAcceptTerms.checked = false;
+      els.btnAcceptTerms.disabled = true;
+      els.termsDialog.showModal();
+    }
   });
 });
 

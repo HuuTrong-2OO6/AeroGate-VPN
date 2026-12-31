@@ -83,7 +83,9 @@ class AeroGateVpnService : VpnService() {
             // 1. Initialize Xray-core environment & allocate free loopback SOCKS5 port
             Libv2ray.initCoreEnv(filesDir.absolutePath, "")
             val socksPort = allocateFreePort()
-            val xrayConfig = XrayConfigBuilder.buildXrayConfigJson(node, socksPort)
+            val selectedDns = getSharedPreferences("aerogate_xray_prefs_v2", Context.MODE_PRIVATE)
+                .getString("dns_server", "1.1.1.1") ?: "1.1.1.1"
+            val xrayConfig = XrayConfigBuilder.buildXrayConfigJson(node, socksPort, selectedDns)
                 ?: throw IllegalStateException("Failed to build ${node.protocol.displayName} config")
 
             // 2. Start native Go Xray-core outbound engine

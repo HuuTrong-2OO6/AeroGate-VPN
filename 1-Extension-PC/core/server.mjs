@@ -19,6 +19,7 @@ import {
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const XRAY_BIN = path.join(__dirname, 'bin', process.platform === 'win32' ? 'xray.exe' : 'xray');
 const CUSTOM_FILE = path.join(__dirname, 'custom-nodes.json');
+const SETTINGS_FILE = path.join(__dirname, 'settings.json');
 const RUNTIME_DIR = path.join(__dirname, 'runtime');
 fs.mkdirSync(RUNTIME_DIR, { recursive: true });
 
@@ -80,6 +81,66 @@ function loadCustomNodes() {
 function saveCustomNodes(nodes) {
   fs.writeFileSync(CUSTOM_FILE, JSON.stringify({ version: 2, app: 'AeroGateVPN', customNodes: nodes }, null, 2), 'utf8');
   pingedPoolCache.clear();
+}
+
+// -------------------- Settings (DNS, Windows System Proxy, Terms) --------------------
+
+const DEFAULT_SETTINGS = {
+  dnsServer: '1.1.1.1',
+  systemProxy: false,
+  termsAccepted: false
+};
+
+function isValidIpv4(ip) {
+  const s = String(ip || '').trim();
+  const parts = s.split('.');
+  if (parts.length !== 4) return false;
+  return parts.every((p) => /^\d+$/.test(p) && Number(p) >= 0 && Number(p) <= 255);
+}
+
+function loadSettings() {
+  try {
+    if (!fs.existsSync(SETTINGS_FILE)) return { ...DEFAULT_SETTINGS };
+    const data = JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8'));
+    return {
+      dnsServer: isValidIpv4(data.dnsServer) ? String(data.dnsServer).trim() : DEFAULT_SETTINGS.dnsServer,
+      systemProxy: Boolean(data.systemProxy),
+      termsAccepted: Boolean(data.termsAccepted)
+    };
+  } catch {
+    return { ...DEFAULT_SETTINGS };
+  }
+}
+
+function saveSettings(next) {
+  const merged = {
+    ...loadSettings(),
+    ...next
+  };
+  if (!isValidIpv4(merged.dnsServer)) merged.dnsServer = '1.1.1.1';
+  fs.writeFileSync(SETTINGS_FILE, JSON.stringify(merged, null, 2), 'utf8');
+  return merged;
+}
+
+let systemProxyActive = false;
+
+function applyWindowsSystemProxy(enable) {
+  if (process.platform !== 'win32') return;
+  try {
+    const regKey = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings';
+    if (enable) {
+      execFileSync('reg.exe', ['add', regKey, '/v', 'ProxyEnable', '/t', 'REG_DWORD', '/d', '1', '/f'], { stdio: 'ignore', timeout: 2500 });
+      execFileSync('reg.exe', ['add', regKey, '/v', 'ProxyServer', '/t', 'REG_SZ', '/d', `127.0.0.1:${HTTP_PORT}`, '/f'], { stdio: 'ignore', timeout: 2500 });
+      execFileSync('reg.exe', ['add', regKey, '/v', 'ProxyOverride', '/t', 'REG_SZ', '/d', 'localhost;127.*;10.*;192.168.*;*.local;<local>', '/f'], { stdio: 'ignore', timeout: 2500 });
+      systemProxyActive = true;
+    } else if (systemProxyActive || enable === false) {
+      execFileSync('reg.exe', ['add', regKey, '/v', 'ProxyEnable', '/t', 'REG_DWORD', '/d', '0', '/f'], { stdio: 'ignore', timeout: 2500 });
+      systemProxyActive = false;
+    }
+    // Notify WinINet so running apps (Steam, Edge, Chrome) pick up change immediately
+    const ps = 'Add-Type -Namespace W -Name N -MemberDefinition "[DllImport(\\"wininet.dll\\")]public static extern bool InternetSetOption(IntPtr h,int o,IntPtr b,int l);"; [W.N]::InternetSetOption([IntPtr]::Zero,39,[IntPtr]::Zero,0)|Out-Null; [W.N]::InternetSetOption([IntPtr]::Zero,37,[IntPtr]::Zero,0)|Out-Null';
+    spawn('powershell.exe', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', ps], { stdio: 'ignore', windowsHide: true });
+  } catch {}
 }
 
 // -------------------- Network Fetching & Pools --------------------
@@ -161,13 +222,34 @@ function selectDiverseSample(pool, maxCount) {
 
 function countryKeywords(code) {
   const map = {
-    UA: ['🇺🇦', 'Ukraine', 'Kyiv', '-UA', '_UA', ' UA'],
     JP: ['🇯🇵', 'Japan', 'Tokyo', 'Osaka', '-JP', '_JP', ' JP'],
-    US: ['🇺🇸', 'United States', 'USA', 'Los Angeles', 'New York', '-US', '_US', ' US'],
-    BR: ['🇧🇷', 'Brazil', 'Sao Paulo', 'São Paulo', '-BR', '_BR', ' BR'],
+    SG: ['🇸🇬', 'Singapore', '-SG', '_SG', ' SG'],
     HK: ['🇭🇰', 'Hong Kong', 'HongKong', '-HK', '_HK', ' HK'],
     KR: ['🇰🇷', 'Korea', 'Seoul', '-KR', '_KR', ' KR'],
-    SG: ['🇸🇬', 'Singapore', '-SG', '_SG', ' SG']
+    TW: ['🇹🇼', 'Taiwan', 'Taipei', '-TW', '_TW', ' TW'],
+    IN: ['🇮🇳', 'India', 'Mumbai', 'Bangalore', '-IN', '_IN', ' IN'],
+    TH: ['🇹🇭', 'Thailand', 'Bangkok', '-TH', '_TH', ' TH'],
+    AE: ['🇦🇪', 'UAE', 'Dubai', 'Emirates', '-AE', '_AE', ' AE'],
+    UA: ['🇺🇦', 'Ukraine', 'Kyiv', '-UA', '_UA', ' UA'],
+    DE: ['🇩🇪', 'Germany', 'Frankfurt', 'Berlin', '-DE', '_DE', ' DE'],
+    GB: ['🇬🇧', 'United Kingdom', 'London', '-UK', '-GB', ' UK', ' GB'],
+    NL: ['🇳🇱', 'Netherlands', 'Amsterdam', '-NL', '_NL', ' NL'],
+    FR: ['🇫🇷', 'France', 'Paris', '-FR', '_FR', ' FR'],
+    CH: ['🇨🇭', 'Switzerland', 'Zurich', '-CH', '_CH', ' CH'],
+    TR: ['🇹🇷', 'Turkey', 'Türkiye', 'Istanbul', '-TR', '_TR', ' TR'],
+    PL: ['🇵🇱', 'Poland', 'Warsaw', '-PL', '_PL', ' PL'],
+    US: ['🇺🇸', 'United States', 'USA', 'Los Angeles', 'New York', '-US', '_US', ' US'],
+    CA: ['🇨🇦', 'Canada', 'Toronto', 'Montreal', '-CA', '_CA', ' CA'],
+    MX: ['🇲🇽', 'Mexico', '-MX', '_MX', ' MX'],
+    BR: ['🇧🇷', 'Brazil', 'Sao Paulo', 'São Paulo', '-BR', '_BR', ' BR'],
+    AR: ['🇦🇷', 'Argentina', 'Buenos Aires', '-AR', '_AR', ' AR'],
+    CO: ['🇨🇴', 'Colombia', 'Bogota', '-CO', '_CO', ' CO'],
+    ZA: ['🇿🇦', 'South Africa', 'Johannesburg', '-ZA', '_ZA', ' ZA'],
+    SC: ['🇸🇨', 'Seychelles', '-SC', '_SC', ' SC'],
+    NG: ['🇳🇬', 'Nigeria', 'Lagos', '-NG', '_NG', ' NG'],
+    AU: ['🇦🇺', 'Australia', 'Sydney', 'Melbourne', '-AU', '_AU', ' AU'],
+    NZ: ['🇳🇿', 'New Zealand', 'Auckland', '-NZ', '_NZ', ' NZ'],
+    ID: ['🇮🇩', 'Indonesia', 'Jakarta', '-ID', '_ID', ' ID']
   };
   return map[code] || [code];
 }
@@ -252,16 +334,17 @@ async function measureAllCountriesPing(forceRefresh = false) {
   }
   runtimeState.scanningPings = true;
   try {
-    await Promise.all(SUPPORTED_COUNTRIES.map(async (c) => {
+    // Bounded concurrency across 28 countries (8 countries x 12 TCP samples -> ~2.5s global sweep)
+    await mapWithConcurrency(SUPPORTED_COUNTRIES, 8, async (c) => {
       const pool = await getRawNodesForCountry(c.code, forceRefresh);
       if (pool.length === 0) {
         runtimeState.countryPings[c.code] = { countryCode: c.code, bestPingMs: null, aliveCount: 0, totalCount: 0 };
         return;
       }
-      const sample = selectDiverseSample(pool, 36);
-      const measured = await mapWithConcurrency(sample, 24, async (n) => ({
+      const sample = selectDiverseSample(pool, 12);
+      const measured = await mapWithConcurrency(sample, 12, async (n) => ({
         ...n,
-        latencyMs: await measureTcpLatency(n.host, n.port, 1050)
+        latencyMs: await measureTcpLatency(n.host, n.port, 950)
       }));
       const alive = measured.filter((n) => n.latencyMs < 9000).sort((a, b) => a.latencyMs - b.latencyMs);
       if (alive.length > 0) {
@@ -273,7 +356,7 @@ async function measureAllCountriesPing(forceRefresh = false) {
         aliveCount: alive.length,
         totalCount: pool.length
       };
-    }));
+    });
   } finally {
     runtimeState.scanningPings = false;
   }
@@ -284,7 +367,7 @@ async function getPingSortedNodes(countryCode, forceSweep = false) {
   const now = Date.now();
   const customs = loadCustomNodes().filter((n) => n.country === countryCode);
   const cached = pingedPoolCache.get(countryCode);
-  if (!forceSweep && cached && now - cached.measuredAt < PING_CACHE_TTL_MS && cached.nodes.length >= 6) {
+  if (!forceSweep && cached && now - cached.measuredAt < PING_CACHE_TTL_MS && cached.nodes.length >= 15) {
     const seen = new Set();
     const merged = [];
     for (const n of [...customs, ...cached.nodes]) {
@@ -476,8 +559,13 @@ async function raceWaveWithXray(wave, token) {
 
 async function startMainXrayTunnel(node) {
   stopActiveTunnel(false);
-  const cfg = buildMainXrayConfig(node, { socksPort: SOCKS_PORT, httpPort: HTTP_PORT });
-  if (!cfg) throw new Error(`Không build được cấu hình Xray cho ${node.protocol}`);
+  const settings = loadSettings();
+  const cfg = buildMainXrayConfig(node, {
+    socksPort: SOCKS_PORT,
+    httpPort: HTTP_PORT,
+    dnsServer: settings.dnsServer
+  });
+  if (!cfg) throw new Error(`Failed to build Xray config for ${node.protocol}`);
 
   const cfgPath = path.join(RUNTIME_DIR, 'active-config.json');
   fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2), 'utf8');
@@ -488,6 +576,7 @@ async function startMainXrayTunnel(node) {
   proc.once('exit', () => {
     if (activeXrayProc === proc) {
       activeXrayProc = null;
+      if (systemProxyActive) applyWindowsSystemProxy(false);
       if (runtimeState.state === 'connected') {
         runtimeState.state = 'disconnected';
         runtimeState.node = null;
@@ -502,9 +591,16 @@ async function startMainXrayTunnel(node) {
     if (activeXrayProc === proc) activeXrayProc = null;
     throw new Error('Xray-core failed to bind local port 10808.');
   }
+
+  if (settings.systemProxy) {
+    applyWindowsSystemProxy(true);
+  }
 }
 
 function stopActiveTunnel(resetState = true) {
+  if (systemProxyActive) {
+    applyWindowsSystemProxy(false);
+  }
   if (activeProbeProc) {
     killProc(activeProbeProc);
     activeProbeProc = null;
@@ -697,15 +793,19 @@ function sendJson(res, status, data) {
 }
 
 function buildStatusPayload() {
+  const settings = loadSettings();
   return {
     ok: true,
-    helperVersion: '2.0.0',
+    helperVersion: '3.0.0',
     xrayVersion,
     state: runtimeState.state,
     country: runtimeState.country,
     node: runtimeState.node,
     socksPort: SOCKS_PORT,
     httpPort: HTTP_PORT,
+    dnsServer: settings.dnsServer,
+    systemProxy: settings.systemProxy,
+    termsAccepted: settings.termsAccepted,
     connectingStep: runtimeState.connectingStep,
     connectingStepMeta: runtimeState.connectingStepMeta,
     connectedSince: runtimeState.connectedSince,
@@ -864,6 +964,38 @@ const server = http.createServer(async (req, res) => {
 
     if (pathname === '/api/custom/export' && req.method === 'GET') {
       sendJson(res, 200, { version: 2, app: 'AeroGateVPN', customNodes: loadCustomNodes() });
+      return;
+    }
+
+    if (pathname === '/api/settings' && req.method === 'GET') {
+      sendJson(res, 200, { ok: true, ...loadSettings() });
+      return;
+    }
+
+    if (pathname === '/api/settings' && req.method === 'POST') {
+      const body = await readBody(req);
+      const prev = loadSettings();
+      const patch = {};
+      if (typeof body.dnsServer === 'string') {
+        if (!isValidIpv4(body.dnsServer)) {
+          sendJson(res, 400, { ok: false, error: 'Invalid IPv4 DNS server address.' });
+          return;
+        }
+        patch.dnsServer = body.dnsServer.trim();
+      }
+      if (typeof body.systemProxy === 'boolean') patch.systemProxy = body.systemProxy;
+      if (typeof body.termsAccepted === 'boolean') patch.termsAccepted = body.termsAccepted;
+
+      const updated = saveSettings(patch);
+      if (runtimeState.state === 'connected' && runtimeState.node) {
+        if (updated.dnsServer !== prev.dnsServer) {
+          // Restart active Xray tunnel seamlessly with new DNS
+          await startMainXrayTunnel(runtimeState.node);
+        } else if (updated.systemProxy !== prev.systemProxy) {
+          applyWindowsSystemProxy(updated.systemProxy);
+        }
+      }
+      sendJson(res, 200, { ok: true, ...updated });
       return;
     }
 

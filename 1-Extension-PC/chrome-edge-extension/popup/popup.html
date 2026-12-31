@@ -55,11 +55,13 @@
     <section class="countries-section">
       <div class="section-head">
         <div>
-          <h2 id="countriesTitle">7 Countries (Near → Far)</h2>
-          <p class="section-sub" id="countriesSubtitle">Click to auto-pick fastest node &amp; connect immediately</p>
+          <h2 id="countriesTitle">28 Countries (Near → Far)</h2>
+          <p class="section-sub" id="countriesSubtitle">Filter by continent or click any country to connect</p>
         </div>
         <button type="button" class="btn-ping" id="btnPingAll">⟳ Ping</button>
       </div>
+
+      <div class="continent-bar" id="continentBar" role="tablist" aria-label="Filter by continent"></div>
 
       <ul class="country-list" id="countryList" role="list"></ul>
     </section>
@@ -98,6 +100,28 @@
         <select id="settingsLang" class="lang-select-full"></select>
       </label>
 
+      <div class="dns-box">
+        <div class="toggle-row-plain">
+          <span id="dnsLabel">DNS Server</span>
+          <select id="dnsSelect" class="lang-select-full">
+            <option value="1.1.1.1">Cloudflare (1.1.1.1)</option>
+            <option value="8.8.8.8">Google (8.8.8.8)</option>
+            <option value="94.140.14.14">AdGuard AdBlock (94.140.14.14)</option>
+            <option value="9.9.9.9">Quad9 Security (9.9.9.9)</option>
+            <option value="custom">Custom IPv4...</option>
+          </select>
+        </div>
+        <div class="custom-dns-row" id="customDnsRow" hidden>
+          <input type="text" id="customDnsInput" class="field-input" placeholder="e.g. 1.0.0.1">
+          <button type="button" class="btn-primary" id="btnSaveDns">Apply</button>
+        </div>
+      </div>
+
+      <label class="toggle-row">
+        <span id="sysProxyLabel">Windows System Proxy (Steam &amp; Apps)</span>
+        <input type="checkbox" id="chkSystemProxy">
+      </label>
+
       <label class="toggle-row">
         <span id="webrtcLabel">Prevent WebRTC IP leaks</span>
         <input type="checkbox" id="chkWebrtc" checked>
@@ -119,7 +143,29 @@
       <div class="modal-msg" id="settingsMsg" hidden></div>
 
       <div class="modal-foot">
+        <button type="button" class="btn-secondary" id="btnViewTerms">MIT License &amp; Terms</button>
         <button type="button" class="btn-secondary" id="btnCloseSettings" data-close="settingsDialog">Close</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Native Dialog: First-Run MIT License & Terms of Use -->
+  <dialog class="modal" id="termsDialog">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>License &amp; Terms of Use</h3>
+      </div>
+      <div class="terms-scroll">
+        <p><strong>MIT License</strong> — Copyright (c) 2026-2027 HuuTrong-2OO6 (AeroGate VPN)</p>
+        <p>Permission is hereby granted, free of charge, to use, copy, modify, and distribute this open-source software, provided the copyright and permission notice are included. The software is provided "AS IS", without warranty of any kind.</p>
+        <p><strong>Privacy &amp; Fair Use:</strong> AeroGate VPN collects zero telemetry and stores all settings locally. Public community Xray nodes are third-party endpoints; use your own private VLESS/Trojan server via <code>+ Config</code> for sensitive accounts. You agree to comply with applicable laws.</p>
+      </div>
+      <label class="terms-check">
+        <input type="checkbox" id="chkAcceptTerms">
+        <span>I have read and accept the MIT License &amp; Terms of Use</span>
+      </label>
+      <div class="modal-foot">
+        <button type="button" class="btn-primary full" id="btnAcceptTerms" disabled>Accept &amp; Continue</button>
       </div>
     </div>
   </dialog>

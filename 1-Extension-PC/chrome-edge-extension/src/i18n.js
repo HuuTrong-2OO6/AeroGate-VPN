@@ -16,7 +16,7 @@ export const TRANSLATIONS = {
     addConfigBtn: '+ Config',
     settingsTitleAttr: 'Settings & Custom Configs',
     offlineTitle: 'AeroGate PC Helper Required (Xray-core)',
-    offlineDesc: 'Double-click Run-AeroGate-VPN.bat in the project folder to enable VLESS/REALITY/Trojan/SS for Steam & global portals.',
+    offlineDesc: 'Double-click Run-AeroGate-VPN.bat in 1-Extension-PC to enable VLESS/REALITY/Trojan/SS for Steam & global portals.',
     retryHelperBtn: '↻ Retry Helper',
     statusConnected: 'Connected',
     statusConnecting: 'Connecting',
@@ -30,8 +30,8 @@ export const TRANSLATIONS = {
     checkIpBtn: '🌐 Check IP',
     checkingIpBtn: 'Checking...',
     ipCheckFailed: 'Could not verify exit IP.',
-    countriesTitle: '7 Countries (Near → Far)',
-    countriesSubtitle: 'Click to auto-pick fastest node & connect immediately',
+    countriesTitle: '28 Countries (Near → Far)',
+    countriesSubtitle: 'Filter by continent or click any country to connect',
     pingBtn: '⟳ Ping',
     pingingBtn: 'Pinging...',
     rowConnected: 'Connected via Xray-core',
@@ -60,14 +60,18 @@ export const TRANSLATIONS = {
     importedMsg: (n) => `Imported ${n} config(s).`,
     importErrorMsg: 'Invalid JSON or PC Helper is offline.',
     closeBtn: 'Close',
+    continents: {
+      ALL: 'All', AS: 'Asia', EU: 'Europe', NA: 'N. America', SA: 'S. America', AF: 'Africa', OC: 'Oceania'
+    },
     countries: {
-      UA: 'Ukraine',
-      JP: 'Japan',
-      US: 'United States',
-      BR: 'Brazil',
-      HK: 'Hong Kong',
-      KR: 'South Korea',
-      SG: 'Singapore'
+      JP: 'Japan', SG: 'Singapore', HK: 'Hong Kong', KR: 'South Korea',
+      TW: 'Taiwan', IN: 'India', TH: 'Thailand', AE: 'UAE',
+      UA: 'Ukraine', DE: 'Germany', GB: 'United Kingdom', NL: 'Netherlands',
+      FR: 'France', CH: 'Switzerland', TR: 'Turkey', PL: 'Poland',
+      US: 'United States', CA: 'Canada', MX: 'Mexico',
+      BR: 'Brazil', AR: 'Argentina', CO: 'Colombia',
+      ZA: 'South Africa', SC: 'Seychelles', NG: 'Nigeria',
+      AU: 'Australia', NZ: 'New Zealand', ID: 'Indonesia'
     }
   },
   zh: {
@@ -77,7 +81,7 @@ export const TRANSLATIONS = {
     addConfigBtn: '+ 配置',
     settingsTitleAttr: '设置与自定义配置',
     offlineTitle: '需要启动 AeroGate PC Helper (Xray-core)',
-    offlineDesc: '请双击项目文件夹中的 Run-AeroGate-VPN.bat，开启 VLESS/REALITY/Trojan/SS 以流畅访问 Steam 和海外充值站。',
+    offlineDesc: '请双击 1-Extension-PC 中的 Run-AeroGate-VPN.bat，开启 VLESS/REALITY/Trojan/SS 以流畅访问 Steam 和海外充值站。',
     retryHelperBtn: '↻ 重新检测 Helper',
     statusConnected: '已连接',
     statusConnecting: '正在连接',
@@ -91,8 +95,8 @@ export const TRANSLATIONS = {
     checkIpBtn: '🌐 检测 IP',
     checkingIpBtn: '检测中...',
     ipCheckFailed: '无法检测当前出口 IP。',
-    countriesTitle: '7 个国家/地区 (延迟由近到远)',
-    countriesSubtitle: '点击即可自动选择最快节点并立即连接',
+    countriesTitle: '28 个国家/地区 (由近到远)',
+    countriesSubtitle: '按大洲筛选，点击即可自动选择最快节点并立即连接',
     pingBtn: '⟳ 测速',
     pingingBtn: '测速中...',
     rowConnected: '已通过 Xray-core 连接',
@@ -121,14 +125,18 @@ export const TRANSLATIONS = {
     importedMsg: (n) => `成功导入 ${n} 条配置。`,
     importErrorMsg: 'JSON 无效或 PC Helper 未运行。',
     closeBtn: '关闭',
+    continents: {
+      ALL: '全部', AS: '亚洲', EU: '欧洲', NA: '北美洲', SA: '南美洲', AF: '非洲', OC: '大洋洲'
+    },
     countries: {
-      UA: '乌克兰',
-      JP: '日本',
-      US: '美国',
-      BR: '巴西',
-      HK: '香港',
-      KR: '韩国',
-      SG: '新加坡'
+      JP: '日本', SG: '新加坡', HK: '香港', KR: '韩国',
+      TW: '台湾', IN: '印度', TH: '泰国', AE: '阿联酋',
+      UA: '乌克兰', DE: '德国', GB: '英国', NL: '荷兰',
+      FR: '法国', CH: '瑞士', TR: '土耳其', PL: '波兰',
+      US: '美国', CA: '加拿大', MX: '墨西哥',
+      BR: '巴西', AR: '阿根廷', CO: '哥伦比亚',
+      ZA: '南非', SC: '塞舌尔', NG: '尼日利亚',
+      AU: '澳大利亚', NZ: '新西兰', ID: '印度尼西亚'
     }
   },
   ja: {
@@ -138,7 +146,7 @@ export const TRANSLATIONS = {
     addConfigBtn: '+ 追加',
     settingsTitleAttr: '設定とカスタム構成',
     offlineTitle: 'AeroGate PC Helper (Xray-core) の起動が必要です',
-    offlineDesc: 'フォルダ内の Run-AeroGate-VPN.bat をダブルクリックして起動すると、Steam や海外決済サイトへ安定接続できます。',
+    offlineDesc: '1-Extension-PC 内の Run-AeroGate-VPN.bat をダブルクリックして起動してください。',
     retryHelperBtn: '↻ 再接続',
     statusConnected: '接続済み',
     statusConnecting: '接続中',
@@ -152,8 +160,8 @@ export const TRANSLATIONS = {
     checkIpBtn: '🌐 IP確認',
     checkingIpBtn: '確認中...',
     ipCheckFailed: '出口 IP を確認できませんでした。',
-    countriesTitle: '7か国 (Ping 近い順)',
-    countriesSubtitle: 'クリックすると最速ノードへ即座に接続します',
+    countriesTitle: '28か国 (Ping 近い順)',
+    countriesSubtitle: '地域で絞り込み、クリックで最速ノードへ即接続',
     pingBtn: '⟳ 再計測',
     pingingBtn: '計測中...',
     rowConnected: 'Xray-core で接続中',
@@ -182,14 +190,18 @@ export const TRANSLATIONS = {
     importedMsg: (n) => `${n} 件の設定をインポートしました。`,
     importErrorMsg: 'JSON が無効か、PC Helper が未起動です。',
     closeBtn: '閉じる',
+    continents: {
+      ALL: 'すべて', AS: 'アジア', EU: '欧州', NA: '北米', SA: '南米', AF: 'アフリカ', OC: 'オセアニア'
+    },
     countries: {
-      UA: 'ウクライナ',
-      JP: '日本',
-      US: 'アメリカ',
-      BR: 'ブラジル',
-      HK: '香港',
-      KR: '韓国',
-      SG: 'シンガポール'
+      JP: '日本', SG: 'シンガポール', HK: '香港', KR: '韓国',
+      TW: '台湾', IN: 'インド', TH: 'タイ', AE: 'UAE',
+      UA: 'ウクライナ', DE: 'ドイツ', GB: 'イギリス', NL: 'オランダ',
+      FR: 'フランス', CH: 'スイス', TR: 'トルコ', PL: 'ポーランド',
+      US: 'アメリカ', CA: 'カナダ', MX: 'メキシコ',
+      BR: 'ブラジル', AR: 'アルゼンチン', CO: 'コロンビア',
+      ZA: '南アフリカ', SC: 'セーシェル', NG: 'ナイジェリア',
+      AU: 'オーストラリア', NZ: 'ニュージーランド', ID: 'インドネシア'
     }
   },
   ko: {
@@ -199,7 +211,7 @@ export const TRANSLATIONS = {
     addConfigBtn: '+ 추가',
     settingsTitleAttr: '설정 및 사용자 구성',
     offlineTitle: 'AeroGate PC Helper (Xray-core) 실행 필요',
-    offlineDesc: '프로젝트 폴더의 Run-AeroGate-VPN.bat 을 더블클릭하여 VLESS/REALITY/Trojan/SS 코어를 실행하세요.',
+    offlineDesc: '1-Extension-PC 폴더의 Run-AeroGate-VPN.bat 을 더블클릭하여 코어를 실행하세요.',
     retryHelperBtn: '↻ 다시 연결',
     statusConnected: '연결됨',
     statusConnecting: '연결 중',
@@ -213,8 +225,8 @@ export const TRANSLATIONS = {
     checkIpBtn: '🌐 IP 확인',
     checkingIpBtn: '확인 중...',
     ipCheckFailed: '현재 출구 IP를 확인할 수 없습니다.',
-    countriesTitle: '7개 국가 (핑 가까운 순)',
-    countriesSubtitle: '클릭하면 가장 빠른 노드로 즉시 연결됩니다',
+    countriesTitle: '28개 국가 (핑 가까운 순)',
+    countriesSubtitle: '대륙별 필터링 후 클릭하면 가장 빠른 노드로 즉시 연결',
     pingBtn: '⟳ 핑 측정',
     pingingBtn: '측정 중...',
     rowConnected: 'Xray-core로 연결됨',
@@ -243,14 +255,18 @@ export const TRANSLATIONS = {
     importedMsg: (n) => `${n}개의 설정을 가져왔습니다.`,
     importErrorMsg: '유효하지 않은 JSON이거나 PC Helper가 실행 중이지 않습니다.',
     closeBtn: '닫기',
+    continents: {
+      ALL: '전체', AS: '아시아', EU: '유럽', NA: '북미', SA: '남미', AF: '아프리카', OC: '오세아니아'
+    },
     countries: {
-      UA: '우크라이나',
-      JP: '일본',
-      US: '미국',
-      BR: '브라질',
-      HK: '홍콩',
-      KR: '대한민국',
-      SG: '싱가포르'
+      JP: '일본', SG: '싱가포르', HK: '홍콩', KR: '대한민국',
+      TW: '대만', IN: '인도', TH: '태국', AE: '아랍에미리트',
+      UA: '우크라이나', DE: '독일', GB: '영국', NL: '네덜란드',
+      FR: '프랑스', CH: '스위스', TR: '튀르키예', PL: '폴란드',
+      US: '미국', CA: '캐나다', MX: '멕시코',
+      BR: '브라질', AR: '아르헨티나', CO: '콜롬비아',
+      ZA: '남아프리카', SC: '세이셸', NG: '나이지리아',
+      AU: '호주', NZ: '뉴질랜드', ID: '인도네시아'
     }
   },
   vi: {
@@ -260,7 +276,7 @@ export const TRANSLATIONS = {
     addConfigBtn: '+ Config',
     settingsTitleAttr: 'Cài đặt & Cấu hình riêng',
     offlineTitle: 'Cần chạy AeroGate PC Helper (lõi Xray-core)',
-    offlineDesc: 'Bấm đúp Run-AeroGate-VPN.bat trong thư mục dự án để bật VLESS/REALITY/Trojan/SS vào Steam & cổng nạp quốc tế.',
+    offlineDesc: 'Bấm đúp Run-AeroGate-VPN.bat trong thư mục 1-Extension-PC để bật VLESS/REALITY/Trojan/SS vào Steam & cổng nạp quốc tế.',
     retryHelperBtn: '↻ Thử kết nối lại',
     statusConnected: 'Đã kết nối',
     statusConnecting: 'Đang kết nối',
@@ -274,8 +290,8 @@ export const TRANSLATIONS = {
     checkIpBtn: '🌐 Kiểm tra IP',
     checkingIpBtn: 'Đang kiểm tra...',
     ipCheckFailed: 'Không kiểm tra được IP hiện tại.',
-    countriesTitle: '7 quốc gia (Ping gần → xa)',
-    countriesSubtitle: 'Chạm để chọn node nhanh nhất & kết nối ngay',
+    countriesTitle: '28 quốc gia (Ping gần → xa)',
+    countriesSubtitle: 'Lọc theo châu lục hoặc chạm quốc gia để kết nối ngay',
     pingBtn: '⟳ Đo ping',
     pingingBtn: 'Đang đo...',
     rowConnected: 'Đang kết nối qua Xray-core',
@@ -304,14 +320,18 @@ export const TRANSLATIONS = {
     importedMsg: (n) => `Đã nhập ${n} cấu hình.`,
     importErrorMsg: 'JSON không hợp lệ hoặc PC Helper chưa chạy.',
     closeBtn: 'Đóng',
+    continents: {
+      ALL: 'Tất cả', AS: 'Châu Á', EU: 'Châu Âu', NA: 'Bắc Mỹ', SA: 'Nam Mỹ', AF: 'Châu Phi', OC: 'Đại Dương'
+    },
     countries: {
-      UA: 'Ukraine',
-      JP: 'Nhật Bản',
-      US: 'Hoa Kỳ',
-      BR: 'Brazil',
-      HK: 'Hồng Kông',
-      KR: 'Hàn Quốc',
-      SG: 'Singapore'
+      JP: 'Nhật Bản', SG: 'Singapore', HK: 'Hồng Kông', KR: 'Hàn Quốc',
+      TW: 'Đài Loan', IN: 'Ấn Độ', TH: 'Thái Lan', AE: 'UAE (Dubai)',
+      UA: 'Ukraine', DE: 'Đức', GB: 'Anh Quốc', NL: 'Hà Lan',
+      FR: 'Pháp', CH: 'Thụy Sĩ', TR: 'Thổ Nhĩ Kỳ', PL: 'Ba Lan',
+      US: 'Hoa Kỳ', CA: 'Canada', MX: 'Mexico',
+      BR: 'Brazil', AR: 'Argentina', CO: 'Colombia',
+      ZA: 'Nam Phi', SC: 'Seychelles', NG: 'Nigeria',
+      AU: 'Úc', NZ: 'New Zealand', ID: 'Indonesia'
     }
   },
   uk: {
@@ -321,7 +341,7 @@ export const TRANSLATIONS = {
     addConfigBtn: '+ Конфіг',
     settingsTitleAttr: 'Налаштування та конфіги',
     offlineTitle: 'Потрібно запустити AeroGate PC Helper (Xray-core)',
-    offlineDesc: 'Запустіть Run-AeroGate-VPN.bat у папці проєкту, щоб увімкнути VLESS/REALITY/Trojan/SS для Steam.',
+    offlineDesc: 'Запустіть Run-AeroGate-VPN.bat у папці 1-Extension-PC, щоб увімкнути VLESS/REALITY/Trojan/SS.',
     retryHelperBtn: '↻ Повторити',
     statusConnected: 'Підключено',
     statusConnecting: 'Підключення',
@@ -335,8 +355,8 @@ export const TRANSLATIONS = {
     checkIpBtn: '🌐 Перевірити IP',
     checkingIpBtn: 'Перевірка...',
     ipCheckFailed: 'Не вдалося перевірити IP.',
-    countriesTitle: '7 країн (Пінг ближче → далі)',
-    countriesSubtitle: 'Натисніть для миттєвого підключення до найшвидшого вузла',
+    countriesTitle: '28 країн (Пінг ближче → далі)',
+    countriesSubtitle: 'Фільтруйте за континентом або натисніть країну',
     pingBtn: '⟳ Пінг',
     pingingBtn: 'Замір...',
     rowConnected: 'Підключено через Xray-core',
@@ -365,14 +385,18 @@ export const TRANSLATIONS = {
     importedMsg: (n) => `Імпортовано ${n} конфіг(ів).`,
     importErrorMsg: 'Некоректний JSON або PC Helper не запущено.',
     closeBtn: 'Закрити',
+    continents: {
+      ALL: 'Усі', AS: 'Азія', EU: 'Європа', NA: 'Пн. Америка', SA: 'Пд. Америка', AF: 'Африка', OC: 'Океанія'
+    },
     countries: {
-      UA: 'Україна',
-      JP: 'Японія',
-      US: 'США',
-      BR: 'Бразилія',
-      HK: 'Гонконг',
-      KR: 'Південна Корея',
-      SG: 'Сінгапур'
+      JP: 'Японія', SG: 'Сінгапур', HK: 'Гонконг', KR: 'Південна Корея',
+      TW: 'Тайвань', IN: 'Індія', TH: 'Таїланд', AE: 'ОАЕ',
+      UA: 'Україна', DE: 'Німеччина', GB: 'Велика Британія', NL: 'Нідерланди',
+      FR: 'Франція', CH: 'Швейцарія', TR: 'Туреччина', PL: 'Польща',
+      US: 'США', CA: 'Канада', MX: 'Мексика',
+      BR: 'Бразилія', AR: 'Аргентина', CO: 'Колумбія',
+      ZA: 'ПАР', SC: 'Сейшели', NG: 'Нігерія',
+      AU: 'Австралія', NZ: 'Нова Зеландія', ID: 'Індонезія'
     }
   },
   pt: {
@@ -382,7 +406,7 @@ export const TRANSLATIONS = {
     addConfigBtn: '+ Config',
     settingsTitleAttr: 'Configurações e Nós',
     offlineTitle: 'AeroGate PC Helper Necessário (Xray-core)',
-    offlineDesc: 'Execute Run-AeroGate-VPN.bat na pasta do projeto para ativar VLESS/REALITY/Trojan/SS para Steam e portais globais.',
+    offlineDesc: 'Execute Run-AeroGate-VPN.bat na pasta 1-Extension-PC para ativar VLESS/REALITY/Trojan/SS.',
     retryHelperBtn: '↻ Tentar novamente',
     statusConnected: 'Conectado',
     statusConnecting: 'Conectando',
@@ -396,8 +420,8 @@ export const TRANSLATIONS = {
     checkIpBtn: '🌐 Verificar IP',
     checkingIpBtn: 'Verificando...',
     ipCheckFailed: 'Não foi possível verificar o IP.',
-    countriesTitle: '7 Países (Ping mais baixo)',
-    countriesSubtitle: 'Clique para escolher o nó mais rápido e conectar já',
+    countriesTitle: '28 Países (Ping mais baixo)',
+    countriesSubtitle: 'Filtre por continente ou clique em um país para conectar',
     pingBtn: '⟳ Ping',
     pingingBtn: 'Medindo...',
     rowConnected: 'Conectado via Xray-core',
@@ -426,14 +450,18 @@ export const TRANSLATIONS = {
     importedMsg: (n) => `Importada(s) ${n} config(s).`,
     importErrorMsg: 'JSON inválido ou PC Helper offline.',
     closeBtn: 'Fechar',
+    continents: {
+      ALL: 'Todos', AS: 'Ásia', EU: 'Europa', NA: 'Am. Norte', SA: 'Am. Sul', AF: 'África', OC: 'Oceania'
+    },
     countries: {
-      UA: 'Ucrânia',
-      JP: 'Japão',
-      US: 'Estados Unidos',
-      BR: 'Brasil',
-      HK: 'Hong Kong',
-      KR: 'Coreia do Sul',
-      SG: 'Singapura'
+      JP: 'Japão', SG: 'Singapura', HK: 'Hong Kong', KR: 'Coreia do Sul',
+      TW: 'Taiwan', IN: 'Índia', TH: 'Tailândia', AE: 'Emirados Árabes',
+      UA: 'Ucrânia', DE: 'Alemanha', GB: 'Reino Unido', NL: 'Países Baixos',
+      FR: 'França', CH: 'Suíça', TR: 'Turquia', PL: 'Polônia',
+      US: 'Estados Unidos', CA: 'Canadá', MX: 'México',
+      BR: 'Brasil', AR: 'Argentina', CO: 'Colômbia',
+      ZA: 'África do Sul', SC: 'Seicheles', NG: 'Nigéria',
+      AU: 'Austrália', NZ: 'Nova Zelândia', ID: 'Indonésia'
     }
   }
 };

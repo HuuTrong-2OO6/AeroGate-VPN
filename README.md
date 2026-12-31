@@ -1,45 +1,54 @@
-# AeroGate VPN v2.2 (Xray-core Architecture)
+[English](README.md) | [简体中文](README-zh.md) | [日本語](README-ja.md) | [Tiếng Việt](README-vi.md)
 
-Open-source **Xray-core v26.12.31** VPN supporting **VLESS / REALITY / Trojan / VMess / Shadowsocks / SOCKS5 / HTTP** across **7 countries**:
+# AeroGate VPN v3.0 (Xray-core Global Suite)
 
-🇺🇦 **Ukraine (`UA`)** · 🇯🇵 **Japan (`JP`)** · 🇺🇸 **United States (`US`)** · 🇧🇷 **Brazil (`BR`)** · 🇭🇰 **Hong Kong (`HK`)** · 🇰🇷 **South Korea (`KR`)** · 🇸🇬 **Singapore (`SG`)**
+[![License: MIT](https://img.shields.io/badge/License-MIT-38bdf8.svg)](LICENSE)
+[![Xray-core](https://img.shields.io/badge/Xray--core-v26.12.31-22c55e.svg)](https://github.com/XTLS/Xray-core)
+[![Countries](https://img.shields.io/badge/Countries-28%20%7C%206%20Continents-f59e0b.svg)](#28-supported-countries-6-continents)
+[![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Chrome%20%7C%20Edge%20%7C%20Android-818cf8.svg)](#choose-your-edition)
 
-- **Multi-Language UI (English Default)**: Instant switcher for **English**, **中文 (简体)**, **日本語**, **한국어**, **Tiếng Việt**, **Українська**, and **Português (BR)**.
-- **Near-to-Far Ping Sorting**: Automatically measures all 7 countries in ~2 seconds and sorts lowest ping → highest ping.
-- **Steam & Global Top-Up Ready**: Real Xray-core verification against Steam + automatic `UDP/443` QUIC blocking for `store.steampowered.com` and regional portals (e.g. `topup.gryphline.com`).
+Open-source **Xray-core v26.12.31** VPN supporting **VLESS / REALITY / Trojan / VMess / Shadowsocks / SOCKS5 / HTTP** across **28 popular countries on all 6 continents**.
+
+### Key Highlights
+- **Windows GUI Installer (`AeroGate-VPNSetup.exe`)**: One-click Setup Wizard with **MIT License & Terms acceptance**, **Custom DNS** (`1.1.1.1`, `8.8.8.8`, `AdGuard 94.140.14.14`, `Quad9 9.9.9.9`, or Custom IP), **Windows Background Service** (auto-start on logon), and optional **Windows System Proxy** (routes Steam Desktop, game launchers, Discord, Chrome & Edge).
+- **Standalone Android APK (`AeroGateVPN-Android.apk`)**: Embeds native Go `AndroidLibXrayLite` (`libv2ray.aar` v26.12.31) + `hev-socks5-tunnel` v2.21.0 with Custom DNS, full IPv4/IPv6 TUN routing, and first-run License & Terms acceptance.
+- **Near-to-Far Ping Sorting + Steam Verification**: Sweeps all 28 countries in ~4 seconds, ranks lowest ping → highest ping, blocks QUIC `UDP/443`, and connects cleanly to **Steam** and regional top-up portals (e.g., **Endfield JP `topup.gryphline.com`**).
+- **7 UI Languages (English Default)**: **English**, **中文 (简体)**, **日本語**, **한국어**, **Tiếng Việt**, **Українська**, and **Português (BR)**.
 
 ---
 
 ## Choose Your Edition
 
-This repository is cleanly split into **2 standalone editions**:
+Download directly from [GitHub Releases](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases):
 
-### 1. Chrome & Edge Extension (Windows PC) → [`1-Extension-PC/`](1-Extension-PC/)
-- **Download ready-to-run bundle**: **`AeroGateVPN-Extension-Windows.zip`** from [Releases](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases)
-- **Full setup guide**: Read [`1-Extension-PC/READSETUP.md`](1-Extension-PC/READSETUP.md)
-- **Quick start**:
-  1. Double-click **`Run-AeroGate-VPN.bat`** (the only launcher file — starts silently in the background; double-click again to stop).
-  2. Load **`1-Extension-PC/chrome-edge-extension/`** in `chrome://extensions` or `edge://extensions` (Developer mode → Load unpacked).
+### 1. Windows PC & Browser Extension → [`1-Extension-PC/`](1-Extension-PC/)
+- **Recommended Installer**: Download **`AeroGate-VPNSetup.exe`**
+  1. Double-click `AeroGate-VPNSetup.exe`.
+  2. Read & accept the **MIT License and Terms of Use**.
+  3. Pick your **Custom DNS**, toggle **Background Service (Auto-start)** and **Windows System Proxy**, and click **Install**.
+  4. Load the installed `chrome-edge-extension/` folder into Chrome (`chrome://extensions`) or Edge (`edge://extensions`).
+- **Portable ZIP**: Download **`AeroGateVPN-Extension-Windows.zip`** — read [`1-Extension-PC/READSETUP.md`](1-Extension-PC/READSETUP.md) and double-click `Run-AeroGate-VPN.bat`.
 
-### 2. Android App (APK) → [`2-Android-APK/`](2-Android-APK/)
-- **Download ready-to-install APK**: **`AeroGateVPN-Android.apk`** from [Releases](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases)
-- **Guide & build instructions**: Read [`2-Android-APK/README.md`](2-Android-APK/README.md)
-- **Quick start**: Install `AeroGateVPN-Android.apk` on Android 10+ and tap any country — 100% standalone, no helper needed.
+### 2. Android Standalone App → [`2-Android-APK/`](2-Android-APK/)
+- Download **`AeroGateVPN-Android.apk`** (Android 10+ / API 29+, `arm64-v8a` / `armeabi-v7a` / `x86` / `x86_64`).
+- Tap to install, accept the License & Terms on first launch, and connect with 1 tap — no external helper required. See [`2-Android-APK/README.md`](2-Android-APK/README.md).
 
 ---
 
-## Repository Layout
+## 28 Supported Countries (6 Continents)
 
-```text
-AeroGate-VPN/
-├── 1-Extension-PC/
-│   ├── Run-AeroGate-VPN.bat       # Single one-click launcher (Start / Stop)
-│   ├── READSETUP.md               # Step-by-step Chrome & Edge setup guide
-│   ├── chrome-edge-extension/     # Manifest V3 extension (Load Unpacked)
-│   └── core/                      # Internal Xray-core Node.js helper
-├── 2-Android-APK/
-│   ├── README.md                  # Android install & source build guide
-│   └── app/                       # Jetpack Compose + libv2ray + hev-socks5-tunnel
-├── sample-servers.json            # Sample JSON for custom config Import/Export
-└── README.md
-```
+| Continent | Countries |
+| :--- | :--- |
+| **Asia (8)** | 🇯🇵 Japan (`JP`) · 🇸🇬 Singapore (`SG`) · 🇭🇰 Hong Kong (`HK`) · 🇰🇷 South Korea (`KR`) · 🇹🇼 Taiwan (`TW`) · 🇮🇳 India (`IN`) · 🇹🇭 Thailand (`TH`) · 🇦🇪 UAE (`AE`) |
+| **Europe (8)** | 🇺🇦 Ukraine (`UA`) · 🇩🇪 Germany (`DE`) · 🇬🇧 United Kingdom (`GB`) · 🇳🇱 Netherlands (`NL`) · 🇫🇷 France (`FR`) · 🇨🇭 Switzerland (`CH`) · 🇹🇷 Turkey (`TR`) · 🇵🇱 Poland (`PL`) |
+| **North America (3)** | 🇺🇸 United States (`US`) · 🇨🇦 Canada (`CA`) · 🇲🇽 Mexico (`MX`) |
+| **South America (3)** | 🇧🇷 Brazil (`BR`) · 🇦🇷 Argentina (`AR`) · 🇨🇴 Colombia (`CO`) |
+| **Africa (3)** | 🇿🇦 South Africa (`ZA`) · 🇸🇨 Seychelles (`SC`) · 🇳🇬 Nigeria (`NG`) |
+| **Oceania & Pacific (3)** | 🇦🇺 Australia (`AU`) · 🇳🇿 New Zealand (`NZ`) · 🇮🇩 Indonesia (`ID`) |
+
+---
+
+## License & Legal
+
+- Licensed under the **[MIT License](LICENSE)** — Copyright © 2026-2027 [HuuTrong-2OO6](https://github.com/HuuTrong-2OO6).
+- Read **[Terms of Use & Privacy Policy](TERMS_AND_PRIVACY.md)** and **[Third-Party Licenses](THIRD_PARTY_LICENSES.md)**.

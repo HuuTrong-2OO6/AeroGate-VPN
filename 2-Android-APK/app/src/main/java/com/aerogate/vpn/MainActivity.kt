@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -49,6 +50,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -90,6 +92,7 @@ import com.aerogate.vpn.data.XrayRepository
 import com.aerogate.vpn.i18n.AppLanguage
 import com.aerogate.vpn.i18n.AppStrings
 import com.aerogate.vpn.i18n.UiStrings
+import com.aerogate.vpn.model.CONTINENT_CODES
 import com.aerogate.vpn.model.COUNTRY_MAP
 import com.aerogate.vpn.model.CountryInfo
 import com.aerogate.vpn.model.IpCheckResult
@@ -141,6 +144,7 @@ private fun AeroGateScreen() {
     val strings = remember(currentLang) { AppStrings.forLanguage(currentLang) }
 
     var selectedCountry by remember { mutableStateOf("JP") }
+    var selectedContinent by remember { mutableStateOf("ALL") }
     var isScanningPings by remember { mutableStateOf(false) }
     val countryPings = remember { mutableStateMapOf<String, CountryPingSummary>() }
 
@@ -158,8 +162,23 @@ private fun AeroGateScreen() {
     var showAddConfigDialog by remember { mutableStateOf(false) }
     var showSettingsDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
+    val appPrefs = remember { context.getSharedPreferences("aerogate_xray_prefs_v2", Context.MODE_PRIVATE) }
+    var selectedDns by remember { mutableStateOf(appPrefs.getString("dns_server", "1.1.1.1") ?: "1.1.1.1") }
+    var termsAccepted by remember { mutableStateOf(appPrefs.getBoolean("terms_accepted", false)) }
+    var showTermsDialog by remember { mutableStateOf(!termsAccepted) }
     var customNodes by remember { mutableStateOf(repo.getCustomNodes()) }
     val xrayVersion = remember { repo.getXrayVersion() }
+
+    fun saveDnsServer(dns: String) {
+        selectedDns = dns
+        appPrefs.edit().putString("dns_server", dns).apply()
+    }
+
+    fun acceptTerms() {
+        termsAccepted = true
+        showTermsDialog = false
+        appPrefs.edit().putBoolean("terms_accepted", true).apply()
+    }
 
     fun setLanguage(lang: AppLanguage) {
         currentLang = lang
@@ -301,8 +320,13 @@ private fun AeroGateScreen() {
         }
     }
 
-    val sortedCountries = remember(countryPings.toMap()) {
-        SUPPORTED_COUNTRIES.sortedWith(
+    val sortedCountries = remember(countryPings.toMap(), selectedContinent) {
+        val base = if (selectedContinent == "ALL") {
+            SUPPORTED_COUNTRIES
+        } else {
+            SUPPORTED_COUNTRIES.filter { it.continent == selectedContinent }
+        }
+        base.sortedWith(
             compareBy<CountryInfo> { countryPings[it.code]?.bestPingMs ?: Int.MAX_VALUE }
                 .thenBy { SUPPORTED_COUNTRIES.indexOf(it) }
         )
@@ -473,6 +497,23 @@ private fun AeroGateScreen() {
                     }
                 }
 
+                item {
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        items(CONTINENT_CODES) { code ->
+                            val label = strings.continentNames[code] ?: code
+                            val count = if (code == "ALL") SUPPORTED_COUNTRIES.size else SUPPORTED_COUNTRIES.count { it.continent == code }
+                            FilterChip(
+                                selected = selectedContinent == code,
+                                onClick = { selectedContinent = code },
+                                label = { Text("$label ($count)", fontSize = 11.5.sp, maxLines = 1) }
+                            )
+                        }
+                    }
+                }
+
                 items(sortedCountries, key = { it.code }) { country ->
                     val summary = countryPings[country.code]
                     val isThisConnected = isConnected && runtime.activeNode?.country == country.code
@@ -544,6 +585,15 @@ private fun AeroGateScreen() {
             strings = strings,
             currentLang = currentLang,
             onSelectLang = { setLanguage(it) },
+            currentDns = selectedDns,
+            onSaveDns = { dns ->
+                saveDnsServer(dns)
+                Toast.makeText(context, "DNS: $dns", Toast.LENGTH_SHORT).show()
+            },
+            onOpenTerms = {
+                showSettingsDialog = false
+                showTermsDialog = true
+            },
             xrayVersion = xrayVersion,
             customNodes = customNodes,
             onDelete = { id ->
@@ -564,6 +614,14 @@ private fun AeroGateScreen() {
                 }
             },
             onDismiss = { showSettingsDialog = false }
+        )
+    }
+
+    if (showTermsDialog) {
+        TermsAndLicenseDialog(
+            alreadyAccepted = termsAccepted,
+            onAccept = { acceptTerms() },
+            onDismiss = { if (termsAccepted) showTermsDialog = false }
         )
     }
 }
@@ -1007,6 +1065,9 @@ private fun SettingsDialog(
     strings: UiStrings,
     currentLang: AppLanguage,
     onSelectLang: (AppLanguage) -> Unit,
+    currentDns: String,
+    onSaveDns: (String) -> Unit,
+    onOpenTerms: () -> Unit,
     xrayVersion: String,
     customNodes: List<VpnNode>,
     onDelete: (String) -> Unit,
@@ -1016,6 +1077,15 @@ private fun SettingsDialog(
 ) {
     var importText by remember { mutableStateOf("") }
     var showImportBox by remember { mutableStateOf(false) }
+    val dnsPresets = remember {
+        listOf(
+            "1.1.1.1" to "Cloudflare 1.1.1.1",
+            "8.8.8.8" to "Google 8.8.8.8",
+            "94.140.14.14" to "AdGuard AdBlock",
+            "9.9.9.9" to "Quad9 9.9.9.9"
+        )
+    }
+    var customDnsText by remember { mutableStateOf(if (dnsPresets.none { it.first == currentDns }) currentDns else "") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1026,7 +1096,7 @@ private fun SettingsDialog(
         text = {
             Column(
                 modifier = Modifier
-                    .heightIn(max = 410.dp)
+                    .heightIn(max = 440.dp)
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -1046,11 +1116,54 @@ private fun SettingsDialog(
 
                 HorizontalDivider(color = Color(0xFF1E293B))
 
+                Text("DNS Server ($currentDns)", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFF1F5F9))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    dnsPresets.forEach { (ip, label) ->
+                        FilterChip(
+                            selected = currentDns == ip,
+                            onClick = { onSaveDns(ip) },
+                            label = { Text(label, fontSize = 11.sp) }
+                        )
+                    }
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedTextField(
+                        value = customDnsText,
+                        onValueChange = { customDnsText = it },
+                        label = { Text("Custom DNS IPv4", fontSize = 11.sp) },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Button(
+                        onClick = {
+                            val trimmed = customDnsText.trim()
+                            if (trimmed.matches(Regex("""^\d{1,3}(\.\d{1,3}){3}$"""))) {
+                                onSaveDns(trimmed)
+                            }
+                        },
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+                    ) {
+                        Text("OK", fontSize = 12.sp)
+                    }
+                }
+
+                HorizontalDivider(color = Color(0xFF1E293B))
+
                 Text(
                     text = strings.coreDescription(xrayVersion),
                     fontSize = 12.sp,
                     color = Color(0xFF94A3B8)
                 )
+
+                OutlinedButton(onClick = onOpenTerms, modifier = Modifier.fillMaxWidth()) {
+                    Text("MIT License & Terms of Use", fontSize = 12.sp, color = Color(0xFF38BDF8))
+                }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = onExportJson, modifier = Modifier.weight(1f)) {
@@ -1135,6 +1248,72 @@ private fun SettingsDialog(
         confirmButton = {
             TextButton(onClick = onDismiss) { Text(strings.closeBtn) }
         }
+    )
+}
+
+@Composable
+private fun TermsAndLicenseDialog(
+    alreadyAccepted: Boolean,
+    onAccept: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    var checked by remember { mutableStateOf(alreadyAccepted) }
+
+    AlertDialog(
+        onDismissRequest = { if (alreadyAccepted) onDismiss() },
+        containerColor = Color(0xFF111A2E),
+        titleContentColor = Color(0xFFF8FAFC),
+        textContentColor = Color(0xFFCBD5E1),
+        title = { Text("MIT License & Terms of Use", fontWeight = FontWeight.Bold) },
+        text = {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 340.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "MIT License — Copyright (c) 2026-2027 HuuTrong-2OO6 (AeroGate VPN)",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color(0xFF38BDF8)
+                )
+                Text(
+                    text = "Permission is hereby granted, free of charge, to use, copy, modify, and distribute this open-source software subject to keeping the copyright and license notice. The software is provided \"AS IS\", without warranty of any kind.",
+                    fontSize = 12.sp
+                )
+                Text(
+                    text = "Privacy & Fair Use: AeroGate VPN collects zero telemetry and stores all settings locally. Public community Xray nodes are third-party endpoints; for sensitive accounts, import your own private VLESS/Trojan server via + Config. You agree to comply with applicable local laws.",
+                    fontSize = 12.sp
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { checked = !checked }
+                        .padding(top = 4.dp)
+                ) {
+                    Checkbox(checked = checked, onCheckedChange = { checked = it })
+                    Text(
+                        text = "I have read and accept the MIT License & Terms of Use",
+                        fontSize = 12.sp,
+                        color = Color(0xFFF8FAFC)
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onAccept,
+                enabled = checked,
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF38BDF8))
+            ) {
+                Text("Accept & Continue", color = Color(0xFF06131F), fontWeight = FontWeight.SemiBold)
+            }
+        },
+        dismissButton = if (alreadyAccepted) {
+            { TextButton(onClick = onDismiss) { Text("Close") } }
+        } else null
     )
 }
 

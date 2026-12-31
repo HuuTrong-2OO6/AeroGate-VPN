@@ -4,13 +4,45 @@ import http from 'node:http';
 import { URL } from 'node:url';
 
 export const SUPPORTED_COUNTRIES = [
-  { code: 'UA', nameVi: 'Ukraine', nameEn: 'Ukraine', flag: '🇺🇦', cityHint: 'Kyiv', soliSpiritFile: 'Ukraine.txt' },
-  { code: 'JP', nameVi: 'Nhật Bản', nameEn: 'Japan', flag: '🇯🇵', cityHint: 'Tokyo', soliSpiritFile: 'Japan.txt' },
-  { code: 'US', nameVi: 'Hoa Kỳ', nameEn: 'United States', flag: '🇺🇸', cityHint: 'New York / LA', soliSpiritFile: 'United_States.txt' },
-  { code: 'BR', nameVi: 'Brazil', nameEn: 'Brazil', flag: '🇧🇷', cityHint: 'São Paulo', soliSpiritFile: 'Brazil.txt' },
-  { code: 'HK', nameVi: 'Hồng Kông', nameEn: 'Hong Kong', flag: '🇭🇰', cityHint: 'Hong Kong', soliSpiritFile: 'Hong_Kong.txt' },
-  { code: 'KR', nameVi: 'Hàn Quốc', nameEn: 'South Korea', flag: '🇰🇷', cityHint: 'Seoul', soliSpiritFile: 'South_Korea.txt' },
-  { code: 'SG', nameVi: 'Singapore', nameEn: 'Singapore', flag: '🇸🇬', cityHint: 'Singapore', soliSpiritFile: 'Singapore.txt' }
+  // Asia (8)
+  { code: 'JP', nameVi: 'Nhật Bản', nameEn: 'Japan', flag: '🇯🇵', cityHint: 'Tokyo', soliSpiritFile: 'Japan.txt', continent: 'AS' },
+  { code: 'SG', nameVi: 'Singapore', nameEn: 'Singapore', flag: '🇸🇬', cityHint: 'Singapore', soliSpiritFile: 'Singapore.txt', continent: 'AS' },
+  { code: 'HK', nameVi: 'Hồng Kông', nameEn: 'Hong Kong', flag: '🇭🇰', cityHint: 'Hong Kong', soliSpiritFile: 'Hong_Kong.txt', continent: 'AS' },
+  { code: 'KR', nameVi: 'Hàn Quốc', nameEn: 'South Korea', flag: '🇰🇷', cityHint: 'Seoul', soliSpiritFile: 'South_Korea.txt', continent: 'AS' },
+  { code: 'TW', nameVi: 'Đài Loan', nameEn: 'Taiwan', flag: '🇹🇼', cityHint: 'Taipei', soliSpiritFile: 'Taiwan.txt', continent: 'AS' },
+  { code: 'IN', nameVi: 'Ấn Độ', nameEn: 'India', flag: '🇮🇳', cityHint: 'Mumbai', soliSpiritFile: 'India.txt', continent: 'AS' },
+  { code: 'TH', nameVi: 'Thái Lan', nameEn: 'Thailand', flag: '🇹🇭', cityHint: 'Bangkok', soliSpiritFile: 'Thailand.txt', continent: 'AS' },
+  { code: 'AE', nameVi: 'UAE (Dubai)', nameEn: 'UAE', flag: '🇦🇪', cityHint: 'Dubai', soliSpiritFile: 'United_Arab_Emirates.txt', continent: 'AS' },
+
+  // Europe (8)
+  { code: 'UA', nameVi: 'Ukraine', nameEn: 'Ukraine', flag: '🇺🇦', cityHint: 'Kyiv', soliSpiritFile: 'Ukraine.txt', continent: 'EU' },
+  { code: 'DE', nameVi: 'Đức', nameEn: 'Germany', flag: '🇩🇪', cityHint: 'Frankfurt', soliSpiritFile: 'Germany.txt', continent: 'EU' },
+  { code: 'GB', nameVi: 'Anh Quốc', nameEn: 'United Kingdom', flag: '🇬🇧', cityHint: 'London', soliSpiritFile: 'United_Kingdom.txt', continent: 'EU' },
+  { code: 'NL', nameVi: 'Hà Lan', nameEn: 'Netherlands', flag: '🇳🇱', cityHint: 'Amsterdam', soliSpiritFile: 'The_Netherlands.txt', continent: 'EU' },
+  { code: 'FR', nameVi: 'Pháp', nameEn: 'France', flag: '🇫🇷', cityHint: 'Paris', soliSpiritFile: 'France.txt', continent: 'EU' },
+  { code: 'CH', nameVi: 'Thụy Sĩ', nameEn: 'Switzerland', flag: '🇨🇭', cityHint: 'Zurich', soliSpiritFile: 'Switzerland.txt', continent: 'EU' },
+  { code: 'TR', nameVi: 'Thổ Nhĩ Kỳ', nameEn: 'Turkey', flag: '🇹🇷', cityHint: 'Istanbul', soliSpiritFile: 'T%C3%BCrkiye.txt', continent: 'EU' },
+  { code: 'PL', nameVi: 'Ba Lan', nameEn: 'Poland', flag: '🇵🇱', cityHint: 'Warsaw', soliSpiritFile: 'Poland.txt', continent: 'EU' },
+
+  // North America (3)
+  { code: 'US', nameVi: 'Hoa Kỳ', nameEn: 'United States', flag: '🇺🇸', cityHint: 'New York / LA', soliSpiritFile: 'United_States.txt', continent: 'NA' },
+  { code: 'CA', nameVi: 'Canada', nameEn: 'Canada', flag: '🇨🇦', cityHint: 'Toronto', soliSpiritFile: 'Canada.txt', continent: 'NA' },
+  { code: 'MX', nameVi: 'Mexico', nameEn: 'Mexico', flag: '🇲🇽', cityHint: 'Mexico City', soliSpiritFile: 'Mexico.txt', continent: 'NA' },
+
+  // South America (3)
+  { code: 'BR', nameVi: 'Brazil', nameEn: 'Brazil', flag: '🇧🇷', cityHint: 'São Paulo', soliSpiritFile: 'Brazil.txt', continent: 'SA' },
+  { code: 'AR', nameVi: 'Argentina', nameEn: 'Argentina', flag: '🇦🇷', cityHint: 'Buenos Aires', soliSpiritFile: 'Argentina.txt', continent: 'SA' },
+  { code: 'CO', nameVi: 'Colombia', nameEn: 'Colombia', flag: '🇨🇴', cityHint: 'Bogotá', soliSpiritFile: 'Colombia.txt', continent: 'SA' },
+
+  // Africa (3)
+  { code: 'ZA', nameVi: 'Nam Phi', nameEn: 'South Africa', flag: '🇿🇦', cityHint: 'Johannesburg', soliSpiritFile: 'South_Africa.txt', continent: 'AF' },
+  { code: 'SC', nameVi: 'Seychelles', nameEn: 'Seychelles', flag: '🇸🇨', cityHint: 'Victoria', soliSpiritFile: 'Seychelles.txt', continent: 'AF' },
+  { code: 'NG', nameVi: 'Nigeria', nameEn: 'Nigeria', flag: '🇳🇬', cityHint: 'Lagos', soliSpiritFile: 'Nigeria.txt', continent: 'AF' },
+
+  // Oceania & Pacific (3)
+  { code: 'AU', nameVi: 'Úc', nameEn: 'Australia', flag: '🇦🇺', cityHint: 'Sydney', soliSpiritFile: 'Australia.txt', continent: 'OC' },
+  { code: 'NZ', nameVi: 'New Zealand', nameEn: 'New Zealand', flag: '🇳🇿', cityHint: 'Auckland', soliSpiritFile: 'New_Zealand.txt', continent: 'OC' },
+  { code: 'ID', nameVi: 'Indonesia', nameEn: 'Indonesia', flag: '🇮🇩', cityHint: 'Jakarta / Bali', soliSpiritFile: 'Indonesia.txt', continent: 'OC' }
 ];
 
 export const COUNTRY_MAP = Object.fromEntries(SUPPORTED_COUNTRIES.map((c) => [c.code, c]));
@@ -445,11 +477,19 @@ export function buildOutboundObject(node, tag = 'proxy') {
   }
 }
 
-export function buildMainXrayConfig(node, { socksPort = 10808, httpPort = 10809 } = {}) {
+export function buildMainXrayConfig(node, { socksPort = 10808, httpPort = 10809, dnsServer = '1.1.1.1' } = {}) {
   const outbound = buildOutboundObject(node, 'proxy');
   if (!outbound) return null;
+  const cleanDns = /^\d{1,3}(\.\d{1,3}){3}$/.test(String(dnsServer || '').trim())
+    ? String(dnsServer).trim()
+    : '1.1.1.1';
+  const dnsServers = cleanDns === '1.1.1.1' ? ['1.1.1.1', '8.8.8.8'] : [cleanDns, '1.1.1.1'];
   return {
     log: { loglevel: 'warning' },
+    dns: {
+      servers: dnsServers,
+      queryStrategy: 'UseIP'
+    },
     inbounds: [
       {
         tag: 'socks-in',

@@ -1,6 +1,6 @@
 # AeroGate VPN — Chrome & Edge Extension Setup Guide (`READSETUP`)
 
-> **Edition 1 (Windows PC Extension)** — Powered by **Xray-core v26.12.31** (`VLESS / REALITY / Trojan / VMess / Shadowsocks`) for **7 countries** (`UA`, `JP`, `US`, `BR`, `HK`, `KR`, `SG`) with **near-to-far ping sorting**, **Steam & regional top-up compatibility**, and **7 UI languages** (**English** default, 中文, 日本語, 한국어, Tiếng Việt, Українська, Português).
+> **Edition 1 (Windows PC Extension)** — Powered by **Xray-core v26.12.31** (`VLESS / REALITY / Trojan / VMess / Shadowsocks`) for **28 countries across all 6 continents** (Asia, Europe, North America, South America, Africa, Oceania) with **near-to-far ping sorting**, **Steam & regional top-up compatibility**, and **7 UI languages** (**English** default, 中文, 日本語, 한국어, Tiếng Việt, Українська, Português).
 
 ---
 

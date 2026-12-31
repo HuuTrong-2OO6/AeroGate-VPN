@@ -69,6 +69,7 @@ data class UiStrings(
     val invalidJsonError: String,
     val notifConnecting: String,
     val notifDisconnectAction: String,
+    val continentNames: Map<String, String>,
     val countryNames: Map<String, String>
 )
 
@@ -103,7 +104,7 @@ object AppStrings {
             checkIpBtn = "🌐 Check IP",
             checkingIpBtn = "Checking...",
             ipCheckFailed = "Could not verify current exit IP.",
-            selectCountryTitle = "Select Country (Near → Far)",
+            selectCountryTitle = "28 Countries (Near → Far)",
             selectCountrySubtitle = "Tap any country to auto-pick the fastest node",
             refreshPingBtn = "⟳ Ping",
             measuringPingBtn = "Pinging...",
@@ -144,14 +145,19 @@ object AppStrings {
             invalidJsonError = "Invalid JSON format",
             notifConnecting = "Starting Xray-core engine...",
             notifDisconnectAction = "Disconnect",
+            continentNames = mapOf(
+                "ALL" to "All", "AS" to "Asia", "EU" to "Europe",
+                "NA" to "N. America", "SA" to "S. America", "AF" to "Africa", "OC" to "Oceania"
+            ),
             countryNames = mapOf(
-                "UA" to "Ukraine",
-                "JP" to "Japan",
-                "US" to "United States",
-                "BR" to "Brazil",
-                "HK" to "Hong Kong",
-                "KR" to "South Korea",
-                "SG" to "Singapore"
+                "JP" to "Japan", "SG" to "Singapore", "HK" to "Hong Kong", "KR" to "South Korea",
+                "TW" to "Taiwan", "IN" to "India", "TH" to "Thailand", "AE" to "UAE",
+                "UA" to "Ukraine", "DE" to "Germany", "GB" to "United Kingdom", "NL" to "Netherlands",
+                "FR" to "France", "CH" to "Switzerland", "TR" to "Turkey", "PL" to "Poland",
+                "US" to "United States", "CA" to "Canada", "MX" to "Mexico",
+                "BR" to "Brazil", "AR" to "Argentina", "CO" to "Colombia",
+                "ZA" to "South Africa", "SC" to "Seychelles", "NG" to "Nigeria",
+                "AU" to "Australia", "NZ" to "New Zealand", "ID" to "Indonesia"
             )
         )
 
@@ -166,7 +172,7 @@ object AppStrings {
             checkIpBtn = "🌐 检测 IP",
             checkingIpBtn = "检测中...",
             ipCheckFailed = "无法获取当前出口 IP。",
-            selectCountryTitle = "选择国家/地区 (延迟由近到远)",
+            selectCountryTitle = "28 个国家/地区 (由近到远)",
             selectCountrySubtitle = "点击即可自动选择最快节点并立即连接",
             refreshPingBtn = "⟳ 测速",
             measuringPingBtn = "测速中...",
@@ -201,20 +207,25 @@ object AppStrings {
             copiedJsonToast = "已复制配置 JSON 到剪贴板。",
             emptyUriError = "请粘贴 VLESS/Trojan/VMess/SS 链接或订阅地址。",
             subDownloadError = "无法下载订阅链接。",
-            invalidUriError = "未识别到有效配置链接（支持 vless://、trojan://、vmess://、ss://、socks5://、http://）。",
+            invalidUriError = "未识别到有效配置链接。",
             addedConfigsToast = { n, c -> "已为 $c 添加 $n 条配置。" },
             importedConfigsToast = { n -> "成功导入 $n 条配置。" },
             invalidJsonError = "JSON 格式无效",
             notifConnecting = "正在启动 Xray-core 引擎...",
             notifDisconnectAction = "断开连接",
+            continentNames = mapOf(
+                "ALL" to "全部", "AS" to "亚洲", "EU" to "欧洲",
+                "NA" to "北美洲", "SA" to "南美洲", "AF" to "非洲", "OC" to "大洋洲"
+            ),
             countryNames = mapOf(
-                "UA" to "乌克兰",
-                "JP" to "日本",
-                "US" to "美国",
-                "BR" to "巴西",
-                "HK" to "香港",
-                "KR" to "韩国",
-                "SG" to "新加坡"
+                "JP" to "日本", "SG" to "新加坡", "HK" to "香港", "KR" to "韩国",
+                "TW" to "台湾", "IN" to "印度", "TH" to "泰国", "AE" to "阿联酋",
+                "UA" to "乌克兰", "DE" to "德国", "GB" to "英国", "NL" to "荷兰",
+                "FR" to "法国", "CH" to "瑞士", "TR" to "土耳其", "PL" to "波兰",
+                "US" to "美国", "CA" to "加拿大", "MX" to "墨西哥",
+                "BR" to "巴西", "AR" to "阿根廷", "CO" to "哥伦比亚",
+                "ZA" to "南非", "SC" to "塞舌尔", "NG" to "尼日利亚",
+                "AU" to "澳大利亚", "NZ" to "新西兰", "ID" to "印度尼西亚"
             )
         )
 
@@ -229,7 +240,7 @@ object AppStrings {
             checkIpBtn = "🌐 IP確認",
             checkingIpBtn = "確認中...",
             ipCheckFailed = "現在の出口IPを確認できませんでした。",
-            selectCountryTitle = "国を選択 (Ping 近い順)",
+            selectCountryTitle = "28か国 (Ping 近い順)",
             selectCountrySubtitle = "タップすると最速ノードへ自動接続します",
             refreshPingBtn = "⟳ 再計測",
             measuringPingBtn = "計測中...",
@@ -264,20 +275,25 @@ object AppStrings {
             copiedJsonToast = "設定 JSON をクリップボードにコピーしました。",
             emptyUriError = "VLESS/Trojan/VMess/SS リンクまたはサブスクリプションURLを入力してください。",
             subDownloadError = "サブスクリプションURLを取得できませんでした。",
-            invalidUriError = "有効な設定リンクが見つかりません (vless://, trojan://, vmess://, ss:// など)。",
+            invalidUriError = "有効な設定リンクが見つかりません。",
             addedConfigsToast = { n, c -> "$c に $n 件の設定を追加しました。" },
             importedConfigsToast = { n -> "$n 件の設定をインポートしました。" },
             invalidJsonError = "JSON 形式が正しくありません",
             notifConnecting = "Xray-core エンジンを起動中...",
             notifDisconnectAction = "切断",
+            continentNames = mapOf(
+                "ALL" to "すべて", "AS" to "アジア", "EU" to "欧州",
+                "NA" to "北米", "SA" to "南米", "AF" to "アフリカ", "OC" to "オセアニア"
+            ),
             countryNames = mapOf(
-                "UA" to "ウクライナ",
-                "JP" to "日本",
-                "US" to "アメリカ",
-                "BR" to "ブラジル",
-                "HK" to "香港",
-                "KR" to "韓国",
-                "SG" to "シンガポール"
+                "JP" to "日本", "SG" to "シンガポール", "HK" to "香港", "KR" to "韓国",
+                "TW" to "台湾", "IN" to "インド", "TH" to "タイ", "AE" to "UAE",
+                "UA" to "ウクライナ", "DE" to "ドイツ", "GB" to "イギリス", "NL" to "オランダ",
+                "FR" to "フランス", "CH" to "スイス", "TR" to "トルコ", "PL" to "ポーランド",
+                "US" to "アメリカ", "CA" to "カナダ", "MX" to "メキシコ",
+                "BR" to "ブラジル", "AR" to "アルゼンチン", "CO" to "コロンビア",
+                "ZA" to "南アフリカ", "SC" to "セーシェル", "NG" to "ナイジェリア",
+                "AU" to "オーストラリア", "NZ" to "ニュージーランド", "ID" to "インドネシア"
             )
         )
 
@@ -292,7 +308,7 @@ object AppStrings {
             checkIpBtn = "🌐 IP 확인",
             checkingIpBtn = "확인 중...",
             ipCheckFailed = "현재 출구 IP를 확인할 수 없습니다.",
-            selectCountryTitle = "국가 선택 (핑 가까운 순)",
+            selectCountryTitle = "28개 국가 (핑 가까운 순)",
             selectCountrySubtitle = "국가를 누르면 가장 빠른 노드에 자동 연결됩니다",
             refreshPingBtn = "⟳ 핑 측정",
             measuringPingBtn = "측정 중...",
@@ -333,14 +349,19 @@ object AppStrings {
             invalidJsonError = "유효하지 않은 JSON",
             notifConnecting = "Xray-core 엔진 시작 중...",
             notifDisconnectAction = "연결 해제",
+            continentNames = mapOf(
+                "ALL" to "전체", "AS" to "아시아", "EU" to "유럽",
+                "NA" to "북미", "SA" to "남미", "AF" to "아프리카", "OC" to "오세아니아"
+            ),
             countryNames = mapOf(
-                "UA" to "우크라이나",
-                "JP" to "일본",
-                "US" to "미국",
-                "BR" to "브라질",
-                "HK" to "홍콩",
-                "KR" to "대한민국",
-                "SG" to "싱가포르"
+                "JP" to "일본", "SG" to "싱가포르", "HK" to "홍콩", "KR" to "대한민국",
+                "TW" to "대만", "IN" to "인도", "TH" to "태국", "AE" to "아랍에미리트",
+                "UA" to "우크라이나", "DE" to "독일", "GB" to "영국", "NL" to "네덜란드",
+                "FR" to "프랑스", "CH" to "스위스", "TR" to "튀르키예", "PL" to "폴란드",
+                "US" to "미국", "CA" to "캐나다", "MX" to "멕시코",
+                "BR" to "브라질", "AR" to "아르헨티나", "CO" to "콜롬비아",
+                "ZA" to "남아프리카", "SC" to "세이셸", "NG" to "나이지리아",
+                "AU" to "호주", "NZ" to "뉴질랜드", "ID" to "인도네시아"
             )
         )
 
@@ -355,7 +376,7 @@ object AppStrings {
             checkIpBtn = "🌐 Kiểm tra IP",
             checkingIpBtn = "Đang kiểm tra...",
             ipCheckFailed = "Không kiểm tra được IP hiện tại.",
-            selectCountryTitle = "Chọn quốc gia (Ping gần → xa)",
+            selectCountryTitle = "28 quốc gia (Ping gần → xa)",
             selectCountrySubtitle = "Chạm quốc gia để tự chọn node nhanh nhất",
             refreshPingBtn = "⟳ Đo ping",
             measuringPingBtn = "Đang đo...",
@@ -396,14 +417,19 @@ object AppStrings {
             invalidJsonError = "JSON không hợp lệ",
             notifConnecting = "Đang khởi động lõi Xray-core...",
             notifDisconnectAction = "Ngắt kết nối",
+            continentNames = mapOf(
+                "ALL" to "Tất cả", "AS" to "Châu Á", "EU" to "Châu Âu",
+                "NA" to "Bắc Mỹ", "SA" to "Nam Mỹ", "AF" to "Châu Phi", "OC" to "Châu Đại Dương"
+            ),
             countryNames = mapOf(
-                "UA" to "Ukraine",
-                "JP" to "Nhật Bản",
-                "US" to "Hoa Kỳ",
-                "BR" to "Brazil",
-                "HK" to "Hồng Kông",
-                "KR" to "Hàn Quốc",
-                "SG" to "Singapore"
+                "JP" to "Nhật Bản", "SG" to "Singapore", "HK" to "Hồng Kông", "KR" to "Hàn Quốc",
+                "TW" to "Đài Loan", "IN" to "Ấn Độ", "TH" to "Thái Lan", "AE" to "UAE (Dubai)",
+                "UA" to "Ukraine", "DE" to "Đức", "GB" to "Anh Quốc", "NL" to "Hà Lan",
+                "FR" to "Pháp", "CH" to "Thụy Sĩ", "TR" to "Thổ Nhĩ Kỳ", "PL" to "Ba Lan",
+                "US" to "Hoa Kỳ", "CA" to "Canada", "MX" to "Mexico",
+                "BR" to "Brazil", "AR" to "Argentina", "CO" to "Colombia",
+                "ZA" to "Nam Phi", "SC" to "Seychelles", "NG" to "Nigeria",
+                "AU" to "Úc", "NZ" to "New Zealand", "ID" to "Indonesia"
             )
         )
 
@@ -418,7 +444,7 @@ object AppStrings {
             checkIpBtn = "🌐 Перевірити IP",
             checkingIpBtn = "Перевірка...",
             ipCheckFailed = "Не вдалося перевірити поточний IP.",
-            selectCountryTitle = "Виберіть країну (Пінг ближче → далі)",
+            selectCountryTitle = "28 країн (Пінг ближче → далі)",
             selectCountrySubtitle = "Натисніть країну для миттєвого вибору найшвидшого вузла",
             refreshPingBtn = "⟳ Пінг",
             measuringPingBtn = "Замір...",
@@ -459,14 +485,19 @@ object AppStrings {
             invalidJsonError = "Некоректний JSON",
             notifConnecting = "Запуск ядра Xray-core...",
             notifDisconnectAction = "Відключити",
+            continentNames = mapOf(
+                "ALL" to "Усі", "AS" to "Азія", "EU" to "Європа",
+                "NA" to "Пн. Америка", "SA" to "Пд. Америка", "AF" to "Африка", "OC" to "Океанія"
+            ),
             countryNames = mapOf(
-                "UA" to "Україна",
-                "JP" to "Японія",
-                "US" to "США",
-                "BR" to "Бразилія",
-                "HK" to "Гонконг",
-                "KR" to "Південна Корея",
-                "SG" to "Сінгапур"
+                "JP" to "Японія", "SG" to "Сінгапур", "HK" to "Гонконг", "KR" to "Південна Корея",
+                "TW" to "Тайвань", "IN" to "Індія", "TH" to "Таїланд", "AE" to "ОАЕ",
+                "UA" to "Україна", "DE" to "Німеччина", "GB" to "Велика Британія", "NL" to "Нідерланди",
+                "FR" to "Франція", "CH" to "Швейцарія", "TR" to "Туреччина", "PL" to "Польща",
+                "US" to "США", "CA" to "Канада", "MX" to "Мексика",
+                "BR" to "Бразилія", "AR" to "Аргентина", "CO" to "Колумбія",
+                "ZA" to "ПАР", "SC" to "Сейшели", "NG" to "Нігерія",
+                "AU" to "Австралія", "NZ" to "Нова Зеландія", "ID" to "Індонезія"
             )
         )
 
@@ -481,7 +512,7 @@ object AppStrings {
             checkIpBtn = "🌐 Verificar IP",
             checkingIpBtn = "Verificando...",
             ipCheckFailed = "Não foi possível verificar o IP atual.",
-            selectCountryTitle = "Escolher País (Ping mais baixo)",
+            selectCountryTitle = "28 Países (Ping mais baixo)",
             selectCountrySubtitle = "Toque em um país para conectar ao nó mais rápido",
             refreshPingBtn = "⟳ Ping",
             measuringPingBtn = "Medindo...",
@@ -522,14 +553,19 @@ object AppStrings {
             invalidJsonError = "JSON inválido",
             notifConnecting = "Iniciando núcleo Xray-core...",
             notifDisconnectAction = "Desconectar",
+            continentNames = mapOf(
+                "ALL" to "Todos", "AS" to "Ásia", "EU" to "Europa",
+                "NA" to "Am. Norte", "SA" to "Am. Sul", "AF" to "África", "OC" to "Oceania"
+            ),
             countryNames = mapOf(
-                "UA" to "Ucrânia",
-                "JP" to "Japão",
-                "US" to "Estados Unidos",
-                "BR" to "Brasil",
-                "HK" to "Hong Kong",
-                "KR" to "Coreia do Sul",
-                "SG" to "Singapura"
+                "JP" to "Japão", "SG" to "Singapura", "HK" to "Hong Kong", "KR" to "Coreia do Sul",
+                "TW" to "Taiwan", "IN" to "Índia", "TH" to "Tailândia", "AE" to "Emirados Árabes",
+                "UA" to "Ucrânia", "DE" to "Alemanha", "GB" to "Reino Unido", "NL" to "Países Baixos",
+                "FR" to "França", "CH" to "Suíça", "TR" to "Turquia", "PL" to "Polônia",
+                "US" to "Estados Unidos", "CA" to "Canadá", "MX" to "México",
+                "BR" to "Brasil", "AR" to "Argentina", "CO" to "Colômbia",
+                "ZA" to "África do Sul", "SC" to "Seicheles", "NG" to "Nigéria",
+                "AU" to "Austrália", "NZ" to "Nova Zelândia", "ID" to "Indonésia"
             )
         )
     }
