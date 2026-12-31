@@ -2,12 +2,14 @@ import { HELPER_BASE, COUNTRY_MAP } from './countries.js';
 
 const STORAGE_KEY = 'aerogateState';
 const DEFAULT_STATE = {
+  language: 'en',
   helperOnline: false,
   xrayVersion: '',
   status: 'disconnected', // disconnected | connecting | connected | error
   selectedCountry: 'JP',
   activeNode: null,
   connectingStep: '',
+  connectingStepMeta: null,
   connectedSince: 0,
   lastError: null,
   countryPings: {},
@@ -119,6 +121,7 @@ async function syncFromHelper() {
       status: 'disconnected',
       activeNode: null,
       connectingStep: '',
+      connectingStepMeta: null,
       connectedSince: 0
     });
   }
@@ -137,6 +140,7 @@ async function syncFromHelper() {
     selectedCountry: d.country || cur.selectedCountry || 'JP',
     activeNode: d.node || null,
     connectingStep: d.connectingStep || '',
+    connectingStepMeta: d.connectingStepMeta || null,
     connectedSince: d.connectedSince || 0,
     lastError: d.lastError || null,
     countryPings: d.countryPings || cur.countryPings || {},
@@ -178,7 +182,8 @@ async function handleConnect(country, rotate = false) {
     selectedCountry: code,
     status: 'connecting',
     activeNode: null,
-    connectingStep: `Đang tìm node ${COUNTRY_MAP[code].nameVi} ping thấp nhất...`,
+    connectingStep: '',
+    connectingStepMeta: { key: 'scanning', country: code },
     lastError: null,
     ipResult: null
   });
@@ -197,7 +202,8 @@ async function handleConnect(country, rotate = false) {
       helperOnline: false,
       status: 'error',
       connectingStep: '',
-      lastError: 'Chưa bật AeroGate PC Helper. Hãy chạy Start-AeroGate-Helper.bat trong thư mục pc-helper.'
+      connectingStepMeta: null,
+      lastError: 'HELPER_OFFLINE'
     });
     return;
   }
@@ -279,9 +285,14 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         await patchState({ ipResult: r.data });
         sendResponse({ ok: true, ipResult: r.data });
       } else {
-        sendResponse({ ok: false, error: r.data?.error || 'Không kiểm tra được IP.' });
+        sendResponse({ ok: false, error: r.data?.error || 'IP_CHECK_FAILED' });
       }
     });
+    return true;
+  }
+
+  if (msg.type === 'SET_LANGUAGE') {
+    patchState({ language: String(msg.language || 'en') }).then(() => sendResponse({ ok: true }));
     return true;
   }
 

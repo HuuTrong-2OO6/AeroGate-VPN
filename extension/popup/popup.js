@@ -1,11 +1,16 @@
 import { HELPER_BASE, SUPPORTED_COUNTRIES, COUNTRY_MAP } from '../src/countries.js';
+import { LANGUAGES, getT } from '../src/i18n.js';
 
 const STORAGE_KEY = 'aerogateState';
 
 const els = {
   helperPill: document.getElementById('helperPill'),
   helperText: document.getElementById('helperText'),
+  topbarLang: document.getElementById('topbarLang'),
+  settingsLang: document.getElementById('settingsLang'),
   offlineBanner: document.getElementById('offlineBanner'),
+  offlineTitle: document.getElementById('offlineTitle'),
+  offlineDesc: document.getElementById('offlineDesc'),
   btnRetryHelper: document.getElementById('btnRetryHelper'),
   heroCard: document.getElementById('heroCard'),
   powerBtn: document.getElementById('powerBtn'),
@@ -16,34 +21,48 @@ const els = {
   heroActions: document.getElementById('heroActions'),
   btnSwitchNode: document.getElementById('btnSwitchNode'),
   btnCheckIp: document.getElementById('btnCheckIp'),
+  countriesTitle: document.getElementById('countriesTitle'),
+  countriesSubtitle: document.getElementById('countriesSubtitle'),
   btnPingAll: document.getElementById('btnPingAll'),
   countryList: document.getElementById('countryList'),
   btnAddConfig: document.getElementById('btnAddConfig'),
   btnSettings: document.getElementById('btnSettings'),
   addConfigDialog: document.getElementById('addConfigDialog'),
   addConfigForm: document.getElementById('addConfigForm'),
+  addModalTitle: document.getElementById('addModalTitle'),
+  assignCountryLabel: document.getElementById('assignCountryLabel'),
+  pasteUriLabel: document.getElementById('pasteUriLabel'),
   customCountry: document.getElementById('customCountry'),
   customInput: document.getElementById('customInput'),
   addConfigMsg: document.getElementById('addConfigMsg'),
+  btnCancelAdd: document.getElementById('btnCancelAdd'),
+  btnSaveConfig: document.getElementById('btnSaveConfig'),
   settingsDialog: document.getElementById('settingsDialog'),
+  settingsModalTitle: document.getElementById('settingsModalTitle'),
+  languageLabel: document.getElementById('languageLabel'),
+  webrtcLabel: document.getElementById('webrtcLabel'),
   chkWebrtc: document.getElementById('chkWebrtc'),
   btnExportJson: document.getElementById('btnExportJson'),
   btnToggleImport: document.getElementById('btnToggleImport'),
   importBox: document.getElementById('importBox'),
   importTextarea: document.getElementById('importTextarea'),
   btnConfirmImport: document.getElementById('btnConfirmImport'),
+  savedConfigsLabel: document.getElementById('savedConfigsLabel'),
   customCountSpan: document.getElementById('customCountSpan'),
   customList: document.getElementById('customList'),
-  settingsMsg: document.getElementById('settingsMsg')
+  settingsMsg: document.getElementById('settingsMsg'),
+  btnCloseSettings: document.getElementById('btnCloseSettings')
 };
 
 let currentState = {
+  language: 'en',
   helperOnline: false,
   xrayVersion: '',
   status: 'disconnected',
   selectedCountry: 'JP',
   activeNode: null,
   connectingStep: '',
+  connectingStepMeta: null,
   connectedSince: 0,
   lastError: null,
   countryPings: {},
@@ -55,6 +74,14 @@ let currentState = {
 
 let clockInterval = null;
 
+function t() {
+  return getT(currentState.language);
+}
+
+function countryName(code) {
+  return t().countries[code] || COUNTRY_MAP[code]?.nameVi || code;
+}
+
 function formatDuration(sec) {
   const h = Math.floor(sec / 3600);
   const m = Math.floor((sec % 3600) / 60);
@@ -63,44 +90,110 @@ function formatDuration(sec) {
   return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
 }
 
+function populateLanguageSelects() {
+  els.topbarLang.innerHTML = '';
+  els.settingsLang.innerHTML = '';
+  for (const lang of LANGUAGES) {
+    const o1 = document.createElement('option');
+    o1.value = lang.code;
+    o1.textContent = lang.shortLabel;
+    els.topbarLang.appendChild(o1);
+
+    const o2 = document.createElement('option');
+    o2.value = lang.code;
+    o2.textContent = lang.nativeName;
+    els.settingsLang.appendChild(o2);
+  }
+}
+
 function populateCountrySelect() {
+  const prev = els.customCountry.value || currentState.selectedCountry || 'JP';
   els.customCountry.innerHTML = '';
   for (const c of SUPPORTED_COUNTRIES) {
     const opt = document.createElement('option');
     opt.value = c.code;
-    opt.textContent = `${c.flag} ${c.nameVi} (${c.code})`;
+    opt.textContent = `${c.flag} ${countryName(c.code)} (${c.code})`;
     els.customCountry.appendChild(opt);
   }
+  els.customCountry.value = prev;
+}
+
+function applyStaticLabels() {
+  const tr = t();
+  document.documentElement.lang = currentState.language || 'en';
+  els.topbarLang.value = currentState.language || 'en';
+  els.settingsLang.value = currentState.language || 'en';
+  els.btnAddConfig.textContent = tr.addConfigBtn;
+  els.btnSettings.title = tr.settingsTitleAttr;
+  els.offlineTitle.textContent = tr.offlineTitle;
+  els.offlineDesc.textContent = tr.offlineDesc;
+  els.btnRetryHelper.textContent = tr.retryHelperBtn;
+  els.btnSwitchNode.textContent = tr.switchNodeBtn;
+  if (!els.btnCheckIp.disabled) els.btnCheckIp.textContent = tr.checkIpBtn;
+  els.countriesTitle.textContent = tr.countriesTitle;
+  els.countriesSubtitle.textContent = tr.countriesSubtitle;
+  els.addModalTitle.textContent = tr.addModalTitle;
+  els.assignCountryLabel.textContent = tr.assignCountryLabel;
+  els.pasteUriLabel.textContent = tr.pasteUriLabel;
+  els.customInput.placeholder = tr.pasteUriPlaceholder;
+  els.btnCancelAdd.textContent = tr.cancelBtn;
+  els.btnSaveConfig.textContent = tr.saveConnectBtn;
+  els.settingsModalTitle.textContent = tr.settingsModalTitle;
+  els.languageLabel.textContent = tr.languageLabel;
+  els.webrtcLabel.textContent = tr.webrtcLabel;
+  els.btnExportJson.textContent = tr.exportJsonBtn;
+  els.btnToggleImport.textContent = tr.importJsonBtn;
+  els.importTextarea.placeholder = tr.importPlaceholder;
+  els.btnConfirmImport.textContent = tr.confirmImportBtn;
+  els.savedConfigsLabel.textContent = tr.savedConfigsLabel;
+  els.btnCloseSettings.textContent = tr.closeBtn;
+  populateCountrySelect();
+}
+
+function formatConnectingStep() {
+  const tr = t();
+  const meta = currentState.connectingStepMeta;
+  if (meta?.key === 'scanning') {
+    return tr.connectingScanning(countryName(meta.country || currentState.selectedCountry));
+  }
+  if (meta?.key === 'verifying') {
+    return tr.connectingVerifying(meta.ms);
+  }
+  if (meta?.key === 'starting') {
+    return tr.connectingStarting(meta.protocol || 'Xray', meta.ms || 0);
+  }
+  return currentState.connectingStep || tr.connectingDefault;
 }
 
 function renderState(st) {
   currentState = { ...currentState, ...st };
+  const tr = t();
+  applyStaticLabels();
 
-  // Helper online pill
   els.helperPill.dataset.online = String(Boolean(currentState.helperOnline));
   els.helperText.textContent = currentState.helperOnline
-    ? `Xray-core ${currentState.xrayVersion || '26.12.31'} · Sẵn sàng`
-    : 'PC Helper chưa chạy';
+    ? tr.helperOnline(currentState.xrayVersion || '26.12.31')
+    : tr.helperOffline;
   els.offlineBanner.hidden = Boolean(currentState.helperOnline);
 
-  // Hero card
   const stName = currentState.status || 'disconnected';
   els.heroCard.dataset.status = stName;
 
   const activeCountryCode = currentState.activeNode?.country || currentState.selectedCountry || 'JP';
   const cInfo = COUNTRY_MAP[activeCountryCode] || SUPPORTED_COUNTRIES[0];
+  const cLabel = countryName(activeCountryCode);
 
   if (stName === 'connected') {
-    els.heroStatus.textContent = `Đã kết nối · ${cInfo.flag} ${cInfo.nameVi}`;
+    els.heroStatus.textContent = `${tr.statusConnected} · ${cInfo.flag} ${cLabel}`;
     updateConnectedSubtitle();
     els.heroActions.hidden = false;
   } else if (stName === 'connecting') {
-    els.heroStatus.textContent = `Đang kết nối · ${cInfo.flag} ${cInfo.nameVi}`;
-    els.heroSub.textContent = currentState.connectingStep || 'Đang tìm & xác thực node Xray nhanh nhất...';
+    els.heroStatus.textContent = `${tr.statusConnecting} · ${cInfo.flag} ${cLabel}`;
+    els.heroSub.textContent = formatConnectingStep();
     els.heroActions.hidden = true;
   } else {
-    els.heroStatus.textContent = `Sẵn sàng · ${cInfo.flag} ${cInfo.nameVi}`;
-    els.heroSub.textContent = 'Chạm nút nguồn hoặc chọn quốc gia bên dưới';
+    els.heroStatus.textContent = `${tr.statusReady} · ${cInfo.flag} ${cLabel}`;
+    els.heroSub.textContent = tr.heroTapHint;
     els.heroActions.hidden = true;
   }
 
@@ -114,14 +207,16 @@ function renderState(st) {
   }
 
   if (currentState.lastError) {
-    els.errorBanner.textContent = currentState.lastError;
+    els.errorBanner.textContent = currentState.lastError === 'HELPER_OFFLINE'
+      ? tr.helperNotRunningErr
+      : currentState.lastError;
     els.errorBanner.hidden = false;
   } else {
     els.errorBanner.hidden = true;
   }
 
   els.btnPingAll.disabled = Boolean(currentState.scanningPings);
-  els.btnPingAll.textContent = currentState.scanningPings ? 'Đang đo...' : '⟳ Đo lại ping';
+  els.btnPingAll.textContent = currentState.scanningPings ? tr.pingingBtn : tr.pingBtn;
   els.chkWebrtc.checked = currentState.webrtcProtection !== false;
 
   renderCountries();
@@ -138,6 +233,7 @@ function updateConnectedSubtitle() {
 }
 
 function renderCountries() {
+  const tr = t();
   const pings = currentState.countryPings || {};
   const sorted = [...SUPPORTED_COUNTRIES].sort((a, b) => {
     const pa = pings[a.code]?.bestPingMs ?? 999999;
@@ -172,7 +268,7 @@ function renderCountries() {
     const textWrap = document.createElement('div');
     const nameEl = document.createElement('div');
     nameEl.className = 'country-name';
-    nameEl.textContent = c.nameVi;
+    nameEl.textContent = countryName(c.code);
     const codeSpan = document.createElement('span');
     codeSpan.className = 'country-code';
     codeSpan.textContent = c.code;
@@ -180,16 +276,15 @@ function renderCountries() {
 
     const meta = document.createElement('div');
     meta.className = 'country-meta';
-    if (isConnected) meta.textContent = 'Đang kết nối qua Xray-core';
-    else if (isConnecting) meta.textContent = 'Đang tìm & kết nối node nhanh nhất...';
-    else if (summary?.aliveCount > 0) meta.textContent = `${c.cityHint} · ${summary.aliveCount} node sẵn sàng`;
+    if (isConnected) meta.textContent = tr.rowConnected;
+    else if (isConnecting) meta.textContent = tr.rowConnecting;
+    else if (summary?.aliveCount > 0) meta.textContent = `${c.cityHint} · ${tr.rowNodesReady(summary.aliveCount)}`;
     else meta.textContent = c.cityHint;
 
     textWrap.append(nameEl, meta);
     left.append(flag, textWrap);
     btn.appendChild(left);
 
-    // Right status indicator
     if (isConnecting) {
       const sp = document.createElement('span');
       sp.className = 'mini-spinner';
@@ -223,20 +318,26 @@ function renderCountries() {
 }
 
 function triggerInstantConnect(countryCode, rotate = false) {
-  // Instant 0ms optimistic render BEFORE awaiting any message
   renderState({
     ...currentState,
     selectedCountry: countryCode,
     status: 'connecting',
     activeNode: null,
-    connectingStep: `Đang tìm node ${COUNTRY_MAP[countryCode]?.nameVi || countryCode} ping thấp nhất...`,
+    connectingStep: '',
+    connectingStepMeta: { key: 'scanning', country: countryCode },
     lastError: null,
     ipResult: null
   });
   chrome.runtime.sendMessage({ type: 'CONNECT', country: countryCode, rotate });
 }
 
-// -------------------- Event Listeners --------------------
+function handleLanguageChange(newLang) {
+  renderState({ ...currentState, language: newLang });
+  chrome.runtime.sendMessage({ type: 'SET_LANGUAGE', language: newLang });
+}
+
+els.topbarLang.addEventListener('change', () => handleLanguageChange(els.topbarLang.value));
+els.settingsLang.addEventListener('change', () => handleLanguageChange(els.settingsLang.value));
 
 els.powerBtn.addEventListener('click', () => {
   if (currentState.status === 'connected' || currentState.status === 'connecting') {
@@ -245,6 +346,7 @@ els.powerBtn.addEventListener('click', () => {
       status: 'disconnected',
       activeNode: null,
       connectingStep: '',
+      connectingStepMeta: null,
       ipResult: null
     });
     chrome.runtime.sendMessage({ type: 'DISCONNECT' });
@@ -259,15 +361,16 @@ els.btnSwitchNode.addEventListener('click', () => {
 });
 
 els.btnCheckIp.addEventListener('click', () => {
+  const tr = t();
   els.btnCheckIp.disabled = true;
-  els.btnCheckIp.textContent = 'Đang kiểm tra...';
+  els.btnCheckIp.textContent = tr.checkingIpBtn;
   chrome.runtime.sendMessage({ type: 'CHECK_IP' }, (res) => {
     els.btnCheckIp.disabled = false;
-    els.btnCheckIp.textContent = '🌐 Kiểm tra IP';
+    els.btnCheckIp.textContent = t().checkIpBtn;
     if (res?.ok && res.ipResult) {
       renderState({ ...currentState, ipResult: res.ipResult });
     } else {
-      renderState({ ...currentState, lastError: res?.error || 'Không kiểm tra được IP.' });
+      renderState({ ...currentState, lastError: t().ipCheckFailed });
     }
   });
 });
@@ -283,15 +386,14 @@ els.btnRetryHelper.addEventListener('click', () => {
   });
 });
 
-// Close buttons for native dialogs
 document.querySelectorAll('[data-close]').forEach((btn) => {
   btn.addEventListener('click', () => {
-    const dlg = document.getElementById(btn.dataset.close);
-    dlg?.close();
+    document.getElementById(btn.dataset.close)?.close();
   });
 });
 
 els.btnAddConfig.addEventListener('click', () => {
+  populateCountrySelect();
   els.customCountry.value = currentState.selectedCountry || 'JP';
   els.customInput.value = '';
   els.addConfigMsg.hidden = true;
@@ -300,10 +402,11 @@ els.btnAddConfig.addEventListener('click', () => {
 
 els.addConfigForm.addEventListener('submit', async (e) => {
   e.preventDefault();
+  const tr = t();
   const country = els.customCountry.value;
   const input = els.customInput.value.trim();
   if (!input) {
-    els.addConfigMsg.textContent = 'Vui lòng dán link cấu hình hoặc URL subscription.';
+    els.addConfigMsg.textContent = tr.pasteEmptyErr;
     els.addConfigMsg.hidden = false;
     return;
   }
@@ -315,19 +418,20 @@ els.addConfigForm.addEventListener('submit', async (e) => {
     });
     const data = await res.json();
     if (!res.ok || !data.ok) {
-      els.addConfigMsg.textContent = data.error || 'Không thể lưu cấu hình.';
+      els.addConfigMsg.textContent = data.error || tr.saveFailedErr;
       els.addConfigMsg.hidden = false;
       return;
     }
     els.addConfigDialog.close();
     triggerInstantConnect(country, false);
   } catch {
-    els.addConfigMsg.textContent = 'PC Helper chưa chạy — hãy mở Start-AeroGate-Helper.bat trước.';
+    els.addConfigMsg.textContent = tr.helperNotRunningErr;
     els.addConfigMsg.hidden = false;
   }
 });
 
 async function loadCustomNodesList() {
+  const tr = t();
   els.customList.innerHTML = '';
   try {
     const res = await fetch(`${HELPER_BASE}/api/custom`);
@@ -337,7 +441,7 @@ async function loadCustomNodesList() {
     if (list.length === 0) {
       const li = document.createElement('li');
       li.className = 'custom-row';
-      li.textContent = 'Chưa có cấu hình riêng (đang dùng nguồn Xray GitHub).';
+      li.textContent = tr.noCustomConfigs;
       els.customList.appendChild(li);
       return;
     }
@@ -350,7 +454,7 @@ async function loadCustomNodesList() {
       const del = document.createElement('button');
       del.type = 'button';
       del.className = 'btn-del';
-      del.textContent = 'Xóa';
+      del.textContent = tr.deleteBtn;
       del.addEventListener('click', async () => {
         await fetch(`${HELPER_BASE}/api/custom?id=${encodeURIComponent(n.id)}`, { method: 'DELETE' });
         loadCustomNodesList();
@@ -375,14 +479,15 @@ els.chkWebrtc.addEventListener('change', () => {
 });
 
 els.btnExportJson.addEventListener('click', async () => {
+  const tr = t();
   try {
     const res = await fetch(`${HELPER_BASE}/api/custom/export`);
     const txt = await res.text();
     await navigator.clipboard.writeText(txt);
-    els.settingsMsg.textContent = 'Đã sao chép JSON cấu hình vào bộ nhớ tạm.';
+    els.settingsMsg.textContent = tr.copiedJsonMsg;
     els.settingsMsg.hidden = false;
   } catch {
-    els.settingsMsg.textContent = 'PC Helper chưa chạy.';
+    els.settingsMsg.textContent = tr.helperNotRunningErr;
     els.settingsMsg.hidden = false;
   }
 });
@@ -392,6 +497,7 @@ els.btnToggleImport.addEventListener('click', () => {
 });
 
 els.btnConfirmImport.addEventListener('click', async () => {
+  const tr = t();
   try {
     const payload = JSON.parse(els.importTextarea.value.trim());
     const res = await fetch(`${HELPER_BASE}/api/custom/import`, {
@@ -400,28 +506,27 @@ els.btnConfirmImport.addEventListener('click', async () => {
       body: JSON.stringify(payload)
     });
     const data = await res.json();
-    els.settingsMsg.textContent = data.ok ? `Đã nhập ${data.added} cấu hình.` : (data.error || 'Lỗi nhập JSON.');
+    els.settingsMsg.textContent = data.ok ? tr.importedMsg(data.added) : (data.error || tr.importErrorMsg);
     els.settingsMsg.hidden = false;
     els.importTextarea.value = '';
     els.importBox.hidden = true;
     loadCustomNodesList();
   } catch {
-    els.settingsMsg.textContent = 'JSON không hợp lệ hoặc PC Helper chưa chạy.';
+    els.settingsMsg.textContent = tr.importErrorMsg;
     els.settingsMsg.hidden = false;
   }
 });
 
-// Live sync via chrome.storage.onChanged
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && changes[STORAGE_KEY]?.newValue) {
     renderState(changes[STORAGE_KEY].newValue);
   }
 });
 
-// Init
+populateLanguageSelects();
 populateCountrySelect();
 chrome.storage.local.get(STORAGE_KEY).then((res) => {
-  if (res[STORAGE_KEY]) renderState(res[STORAGE_KEY]);
+  renderState(res[STORAGE_KEY] || currentState);
   chrome.runtime.sendMessage({ type: 'SYNC_STATUS' }, (resp) => {
     if (resp?.state) renderState(resp.state);
   });

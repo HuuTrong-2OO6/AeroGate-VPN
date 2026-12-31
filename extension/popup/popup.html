@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -13,25 +13,26 @@
         <div class="brand-title">AeroGate VPN</div>
         <div class="helper-pill" id="helperPill" data-online="false">
           <span class="dot"></span>
-          <span id="helperText">Đang kiểm tra Helper...</span>
+          <span id="helperText">Checking PC Helper...</span>
         </div>
       </div>
       <div class="topbar-actions">
-        <button type="button" class="icon-btn" id="btnAddConfig" title="Thêm cấu hình VLESS/Trojan/VMess/SS">+ Config</button>
-        <button type="button" class="icon-btn icon-only" id="btnSettings" title="Cài đặt & Quản lý config" aria-label="Cài đặt">⚙</button>
+        <select class="lang-select" id="topbarLang" aria-label="Language"></select>
+        <button type="button" class="icon-btn" id="btnAddConfig" title="Add custom VLESS/Trojan/VMess/SS">+ Config</button>
+        <button type="button" class="icon-btn icon-only" id="btnSettings" title="Settings & Custom Configs" aria-label="Settings">⚙</button>
       </div>
     </header>
 
     <section class="offline-banner" id="offlineBanner" hidden>
-      <div class="offline-title">Cần chạy AeroGate PC Helper (lõi Xray-core)</div>
-      <p class="offline-desc">
-        Mở <code>Start-AeroGate-Helper.bat</code> (hoặc <code>Start-AeroGate-Background.vbs</code>) trong thư mục <code>pc-helper</code> để bật kết nối VLESS/REALITY/Trojan/SS vào Steam &amp; cổng nạp quốc tế.
+      <div class="offline-title" id="offlineTitle">AeroGate PC Helper Required (Xray-core)</div>
+      <p class="offline-desc" id="offlineDesc">
+        Double-click <code>Run-AeroGate-VPN.bat</code> in the project folder to enable VLESS/REALITY/Trojan/SS for Steam &amp; global portals.
       </p>
-      <button type="button" class="btn-retry-helper" id="btnRetryHelper">↻ Thử kết nối lại Helper</button>
+      <button type="button" class="btn-retry-helper" id="btnRetryHelper">↻ Retry Helper</button>
     </section>
 
     <section class="hero-card" id="heroCard" data-status="disconnected">
-      <button type="button" class="power-btn" id="powerBtn" aria-label="Kết nối hoặc ngắt kết nối VPN">
+      <button type="button" class="power-btn" id="powerBtn" aria-label="Connect or disconnect VPN">
         <span class="power-ring" aria-hidden="true"></span>
         <svg class="power-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
           <path d="M12 3v8" />
@@ -39,83 +40,86 @@
         </svg>
       </button>
 
-      <div class="hero-status" id="heroStatus">Sẵn sàng · 🇯🇵 Nhật Bản</div>
-      <div class="hero-sub" id="heroSub">Chạm nút nguồn hoặc chọn quốc gia bên dưới</div>
+      <div class="hero-status" id="heroStatus">Ready · 🇯🇵 Japan</div>
+      <div class="hero-sub" id="heroSub">Click the power button or select a country below</div>
 
       <div class="ip-pill" id="ipPill" hidden></div>
       <div class="error-banner" id="errorBanner" hidden></div>
 
       <div class="hero-actions" id="heroActions" hidden>
-        <button type="button" class="btn-secondary" id="btnSwitchNode">↻ Đổi node khác</button>
-        <button type="button" class="btn-secondary accent" id="btnCheckIp">🌐 Kiểm tra IP</button>
+        <button type="button" class="btn-secondary" id="btnSwitchNode">↻ Switch Node</button>
+        <button type="button" class="btn-secondary accent" id="btnCheckIp">🌐 Check IP</button>
       </div>
     </section>
 
     <section class="countries-section">
       <div class="section-head">
         <div>
-          <h2>7 quốc gia (Ping gần → xa)</h2>
-          <p class="section-sub">Chạm để chọn node nhanh nhất &amp; kết nối ngay</p>
+          <h2 id="countriesTitle">7 Countries (Near → Far)</h2>
+          <p class="section-sub" id="countriesSubtitle">Click to auto-pick fastest node &amp; connect immediately</p>
         </div>
-        <button type="button" class="btn-ping" id="btnPingAll">⟳ Đo lại ping</button>
+        <button type="button" class="btn-ping" id="btnPingAll">⟳ Ping</button>
       </div>
 
       <ul class="country-list" id="countryList" role="list"></ul>
     </section>
   </div>
 
-  <!-- Native Dialog: Add Custom Xray Config / Subscription -->
   <dialog class="modal" id="addConfigDialog">
     <form method="dialog" class="modal-box" id="addConfigForm">
       <div class="modal-head">
-        <h3>Thêm cấu hình Xray riêng</h3>
-        <button type="button" class="close-x" data-close="addConfigDialog" aria-label="Đóng">✕</button>
+        <h3 id="addModalTitle">Add Custom Xray Config</h3>
+        <button type="button" class="close-x" data-close="addConfigDialog" aria-label="Close">✕</button>
       </div>
-      <label class="field-label" for="customCountry">Quốc gia gắn nhãn</label>
+      <label class="field-label" id="assignCountryLabel" for="customCountry">Assign country label</label>
       <select id="customCountry" class="field-input"></select>
 
-      <label class="field-label" for="customInput">Link vless://, trojan://, vmess://, ss:// hoặc URL Subscription</label>
-      <textarea id="customInput" class="field-textarea" rows="4" placeholder="Dán 1 hoặc nhiều link (mỗi dòng 1 link) hoặc URL sub..."></textarea>
+      <label class="field-label" id="pasteUriLabel" for="customInput">vless://, trojan://, vmess://, ss:// link or Subscription URL</label>
+      <textarea id="customInput" class="field-textarea" rows="4" placeholder="Paste one or more links (one per line) or a Subscription URL..."></textarea>
 
       <div class="modal-msg" id="addConfigMsg" hidden></div>
 
       <div class="modal-foot">
-        <button type="button" class="btn-secondary" data-close="addConfigDialog">Hủy</button>
-        <button type="submit" class="btn-primary" id="btnSaveConfig">Lưu &amp; kết nối</button>
+        <button type="button" class="btn-secondary" id="btnCancelAdd" data-close="addConfigDialog">Cancel</button>
+        <button type="submit" class="btn-primary" id="btnSaveConfig">Save &amp; Connect</button>
       </div>
     </form>
   </dialog>
 
-  <!-- Native Dialog: Settings & Custom Nodes -->
   <dialog class="modal" id="settingsDialog">
     <div class="modal-box">
       <div class="modal-head">
-        <h3>Cài đặt &amp; Cấu hình riêng</h3>
-        <button type="button" class="close-x" data-close="settingsDialog" aria-label="Đóng">✕</button>
+        <h3 id="settingsModalTitle">Settings &amp; Custom Configs</h3>
+        <button type="button" class="close-x" data-close="settingsDialog" aria-label="Close">✕</button>
       </div>
 
+      <label class="toggle-row" for="settingsLang">
+        <span id="languageLabel">Language</span>
+        <select id="settingsLang" class="lang-select-full"></select>
+      </label>
+
       <label class="toggle-row">
-        <span>Chống rò rỉ IP qua WebRTC</span>
+        <span id="webrtcLabel">Prevent WebRTC IP leaks</span>
         <input type="checkbox" id="chkWebrtc" checked>
       </label>
 
       <div class="io-row">
-        <button type="button" class="btn-secondary" id="btnExportJson">Xuất JSON</button>
-        <button type="button" class="btn-secondary" id="btnToggleImport">Nhập JSON</button>
+        <button type="button" class="btn-secondary" id="btnExportJson">Export JSON</button>
+        <button type="button" class="btn-secondary" id="btnToggleImport">Import JSON</button>
       </div>
 
       <div id="importBox" hidden>
-        <textarea id="importTextarea" class="field-textarea" rows="3" placeholder="Dán JSON cấu hình từ Android hoặc PC..."></textarea>
-        <button type="button" class="btn-primary full" id="btnConfirmImport">Xác nhận nhập JSON</button>
+        <textarea id="importTextarea" class="field-textarea" rows="3" placeholder="Paste config JSON from Android or PC..."></textarea>
+        <button type="button" class="btn-primary full" id="btnConfirmImport">Confirm Import</button>
       </div>
 
-      <div class="custom-list-head">Cấu hình riêng đã lưu (<span id="customCountSpan">0</span>)</div>
+      <div class="custom-list-head"><span id="savedConfigsLabel">Saved custom configs</span> (<span id="customCountSpan">0</span>)</div>
       <ul class="custom-list" id="customList"></ul>
 
       <div class="modal-msg" id="settingsMsg" hidden></div>
 
       <div class="modal-foot">
-        <button type="button" class="btn-secondary" data-close="settingsDialog">Đóng</button>
+        <button type="button" class="btn-secondary" id="btnCloseSettings" data-close="settingsDialog">Close</button>
       </div>
     </div>
   </dialog>

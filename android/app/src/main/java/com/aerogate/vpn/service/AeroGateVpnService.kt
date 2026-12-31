@@ -11,6 +11,7 @@ import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import com.aerogate.vpn.MainActivity
+import com.aerogate.vpn.i18n.AppStrings
 import com.aerogate.vpn.model.COUNTRY_MAP
 import com.aerogate.vpn.model.VpnNode
 import com.aerogate.vpn.model.VpnRuntimeSnapshot
@@ -50,7 +51,7 @@ class AeroGateVpnService : VpnService() {
                 val node = nodeJson?.let { runCatching { VpnNode.fromJson(JSONObject(it)) }.getOrNull() }
                 if (node == null) {
                     VpnRuntimeStore.update {
-                        it.copy(status = VpnStatus.ERROR, errorMessage = "Cấu hình node không hợp lệ")
+                        it.copy(status = VpnStatus.ERROR, errorMessage = "Invalid node configuration")
                     }
                     stopSelf()
                     return START_NOT_STICKY
@@ -70,8 +71,9 @@ class AeroGateVpnService : VpnService() {
         }
 
         try {
+            val strings = AppStrings.forContext(this)
             ensureNotificationChannel()
-            val notif = buildNotification(node, "Đang khởi động lõi Xray-core...")
+            val notif = buildNotification(node, strings.notifConnecting)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 startForeground(NOTIF_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
             } else {
@@ -82,7 +84,7 @@ class AeroGateVpnService : VpnService() {
             Libv2ray.initCoreEnv(filesDir.absolutePath, "")
             val socksPort = allocateFreePort()
             val xrayConfig = XrayConfigBuilder.buildXrayConfigJson(node, socksPort)
-                ?: throw IllegalStateException("Không phân tích được cấu hình ${node.protocol.displayName}")
+                ?: throw IllegalStateException("Failed to build ${node.protocol.displayName} config")
 
             // 2. Start native Go Xray-core outbound engine
             val controller = Libv2ray.newCoreController(object : CoreCallbackHandler {
@@ -108,7 +110,7 @@ class AeroGateVpnService : VpnService() {
             runCatching { builder.addDisallowedApplication(packageName) }
 
             val pfd = builder.establish()
-                ?: throw IllegalStateException("Hệ điều hành từ chối tạo giao diện VPN.")
+                ?: throw IllegalStateException("OS refused to establish VPN interface.")
             tunInterface = pfd
 
             // 4. Bridge tun0 -> Xray-core SOCKS5 inbound via native hev-socks5-tunnel
@@ -141,7 +143,7 @@ class AeroGateVpnService : VpnService() {
 
             val started = TProxyService.TProxyStartService(configFile.absolutePath, pfd.fd)
             if (!started) {
-                throw IllegalStateException("Không thể khởi chạy tun2socks.")
+                throw IllegalStateException("Failed to start tun2socks.")
             }
 
             running.set(true)
@@ -164,7 +166,7 @@ class AeroGateVpnService : VpnService() {
             VpnRuntimeStore.update {
                 VpnRuntimeSnapshot(
                     status = VpnStatus.ERROR,
-                    errorMessage = e.message ?: "Không thể khởi động Xray VPN"
+                    errorMessage = e.message ?: "Failed to start Xray VPN"
                 )
             }
             stopSelf()
@@ -236,14 +238,16 @@ class AeroGateVpnService : VpnService() {
             "AeroGate Xray VPN",
             NotificationManager.IMPORTANCE_LOW
         ).apply {
-            description = "Hiển thị trạng thái kết nối AeroGate Xray VPN"
+            description = "Shows AeroGate Xray VPN connection status"
         }
         nm.createNotificationChannel(channel)
     }
 
     private fun buildNotification(node: VpnNode, detail: String): Notification {
+        val strings = AppStrings.forContext(this)
         val country = COUNTRY_MAP[node.country]
-        val title = "AeroGate VPN · ${country?.flag ?: ""} ${country?.nameVi ?: node.country}"
+        val cName = strings.countryNames[node.country] ?: country?.nameEn ?: node.country
+        val title = "AeroGate VPN · ${country?.flag ?: ""} $cName"
 
         val openIntent = PendingIntent.getActivity(
             this,
@@ -266,7 +270,7 @@ class AeroGateVpnService : VpnService() {
             .setOngoing(true)
             .setContentIntent(openIntent)
             .addAction(
-                Notification.Action.Builder(null, "Ngắt kết nối", disconnectIntent).build()
+                Notification.Action.Builder(null, strings.notifDisconnectAction, disconnectIntent).build()
             )
             .build()
     }

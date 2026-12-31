@@ -5,7 +5,6 @@ import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.VpnService
 import android.os.Build
@@ -88,6 +87,9 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.aerogate.vpn.data.CountryPingSummary
 import com.aerogate.vpn.data.XrayRepository
+import com.aerogate.vpn.i18n.AppLanguage
+import com.aerogate.vpn.i18n.AppStrings
+import com.aerogate.vpn.i18n.UiStrings
 import com.aerogate.vpn.model.COUNTRY_MAP
 import com.aerogate.vpn.model.CountryInfo
 import com.aerogate.vpn.model.IpCheckResult
@@ -135,11 +137,13 @@ private fun AeroGateScreen() {
     val scope = rememberCoroutineScope()
     val runtime by VpnRuntimeStore.state.collectAsState()
 
+    var currentLang by remember { mutableStateOf(AppStrings.loadLanguage(context)) }
+    val strings = remember(currentLang) { AppStrings.forLanguage(currentLang) }
+
     var selectedCountry by remember { mutableStateOf("JP") }
     var isScanningPings by remember { mutableStateOf(false) }
     val countryPings = remember { mutableStateMapOf<String, CountryPingSummary>() }
 
-    // Instant 0ms local UI feedback states
     var localConnectingCountry by remember { mutableStateOf<String?>(null) }
     var connectingStep by remember { mutableStateOf("") }
     var statusNotice by remember { mutableStateOf<String?>(null) }
@@ -147,16 +151,20 @@ private fun AeroGateScreen() {
     var pendingNodeForVpnPerm by remember { mutableStateOf<VpnNode?>(null) }
     var excludedIdsForCountry by remember { mutableStateOf(Pair("", emptySet<String>())) }
 
-    // Live IP check & clock
     var isCheckingIp by remember { mutableStateOf(false) }
     var ipResult by remember { mutableStateOf<IpCheckResult?>(null) }
     var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
-    // Dialogs
     var showAddConfigDialog by remember { mutableStateOf(false) }
     var showSettingsDialog by remember { mutableStateOf(false) }
+    var showLanguageDialog by remember { mutableStateOf(false) }
     var customNodes by remember { mutableStateOf(repo.getCustomNodes()) }
     val xrayVersion = remember { repo.getXrayVersion() }
+
+    fun setLanguage(lang: AppLanguage) {
+        currentLang = lang
+        AppStrings.saveLanguage(context, lang)
+    }
 
     val notifPermLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -172,7 +180,7 @@ private fun AeroGateScreen() {
         } else {
             localConnectingCountry = null
             connectingStep = ""
-            statusNotice = "Bạn cần cấp quyền VPN để AeroGate hoạt động."
+            statusNotice = strings.vpnPermissionDenied
         }
     }
 
@@ -209,6 +217,7 @@ private fun AeroGateScreen() {
 
     fun connectToCountry(countryCode: String, rotateCurrent: Boolean = false) {
         selectedCountry = countryCode
+        val cName = strings.countryNames[countryCode] ?: COUNTRY_MAP[countryCode]?.nameEn ?: countryCode
         val currentExclude = if (rotateCurrent && excludedIdsForCountry.first == countryCode) {
             val curId = runtime.activeNode?.id
             if (curId != null) excludedIdsForCountry.second + curId else excludedIdsForCountry.second
@@ -219,10 +228,9 @@ private fun AeroGateScreen() {
         }
         excludedIdsForCountry = countryCode to currentExclude
 
-        // Instant 0ms UI feedback BEFORE launching coroutine
         connectJob?.cancel()
         localConnectingCountry = countryCode
-        connectingStep = "Đang tìm node ${COUNTRY_MAP[countryCode]?.nameVi ?: countryCode} nhanh nhất..."
+        connectingStep = strings.findingFastestNode(cName)
         statusNotice = null
         ipResult = null
 
@@ -240,17 +248,16 @@ private fun AeroGateScreen() {
                 if (winner == null) {
                     localConnectingCountry = null
                     connectingStep = ""
-                    statusNotice = "Không tìm thấy node ${COUNTRY_MAP[countryCode]?.nameVi ?: countryCode} phản hồi. Hãy thử bấm Đo lại ping hoặc thêm config riêng."
+                    statusNotice = strings.noNodeFoundError(cName)
                     return@launch
                 }
-                connectingStep = "Đang mở đường hầm Xray (${winner.protocol.displayName} · ${winner.latencyMs}ms)..."
+                connectingStep = strings.startingXrayTunnel(winner.protocol.displayName, winner.latencyMs)
                 launchServiceWithPermissionCheck(winner)
             } catch (_: CancellationException) {
-                // Switched country or cancelled cleanly
             } catch (e: Exception) {
                 localConnectingCountry = null
                 connectingStep = ""
-                statusNotice = "Lỗi kết nối: ${e.message}"
+                statusNotice = "${strings.connectErrorPrefix}: ${e.message}"
             }
         }
     }
@@ -265,7 +272,6 @@ private fun AeroGateScreen() {
         AeroGateVpnService.disconnect(context)
     }
 
-    // Clear localConnectingCountry once runtime settles to CONNECTED or ERROR
     LaunchedEffect(runtime.status, runtime.activeNode?.id) {
         if (runtime.status == VpnStatus.CONNECTED) {
             localConnectingCountry = null
@@ -278,7 +284,6 @@ private fun AeroGateScreen() {
         }
     }
 
-    // Request notification permission on Android 13+ and kick off initial near->far ping sweep
     LaunchedEffect(Unit) {
         repo.ensureXrayEnv()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -289,7 +294,6 @@ private fun AeroGateScreen() {
         triggerPingSweep(force = false)
     }
 
-    // Live timer while connected
     LaunchedEffect(runtime.status) {
         while (runtime.status == VpnStatus.CONNECTED) {
             nowMs = System.currentTimeMillis()
@@ -297,7 +301,6 @@ private fun AeroGateScreen() {
         }
     }
 
-    // Sort 7 countries strictly near -> far by bestPingMs
     val sortedCountries = remember(countryPings.toMap()) {
         SUPPORTED_COUNTRIES.sortedWith(
             compareBy<CountryInfo> { countryPings[it.code]?.bestPingMs ?: Int.MAX_VALUE }
@@ -313,26 +316,25 @@ private fun AeroGateScreen() {
         color = MaterialTheme.colorScheme.background
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Top Bar with statusBarsPadding for Android 15/16 edge-to-edge
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(Color(0xFF0D1528))
                     .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                Column(modifier = Modifier.weight(1f).padding(end = 6.dp)) {
                     Text(
                         text = "AeroGate VPN",
-                        fontSize = 20.sp,
+                        fontSize = 19.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFFF8FAFC),
                         maxLines = 1
                     )
                     val shortVer = remember(xrayVersion) {
-                        Regex("""v?\d+\.\d+\.\d+""").find(xrayVersion)?.value ?: "26.12.31"
+                        Regex("""v?\d+\.\d+\.\d+""").find(xrayVersion)?.value ?: "v26.12.31"
                     }
                     Text(
                         text = "Xray $shortVer · VLESS / Trojan / SS",
@@ -342,21 +344,29 @@ private fun AeroGateScreen() {
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     OutlinedButton(
-                        onClick = { showAddConfigDialog = true },
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                        onClick = { showLanguageDialog = true },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                         shape = RoundedCornerShape(10.dp),
                         border = BorderStroke(1.dp, Color(0xFF334155))
                     ) {
-                        Text("+ Config", fontSize = 12.sp, color = Color(0xFF38BDF8), maxLines = 1)
+                        Text(currentLang.shortLabel, fontSize = 11.5.sp, color = Color(0xFFE2E8F0), maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = { showAddConfigDialog = true },
+                        contentPadding = PaddingValues(horizontal = 9.dp, vertical = 4.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, Color(0xFF334155))
+                    ) {
+                        Text(strings.addConfigBtn, fontSize = 11.5.sp, color = Color(0xFF38BDF8), maxLines = 1)
                     }
                     OutlinedButton(
                         onClick = {
                             customNodes = repo.getCustomNodes()
                             showSettingsDialog = true
                         },
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                        contentPadding = PaddingValues(horizontal = 9.dp, vertical = 4.dp),
                         shape = RoundedCornerShape(10.dp),
                         border = BorderStroke(1.dp, Color(0xFF334155))
                     ) {
@@ -372,9 +382,9 @@ private fun AeroGateScreen() {
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Hero Connection Card
                 item {
                     HeroConnectionCard(
+                        strings = strings,
                         isConnected = isConnected,
                         isConnecting = isBusyConnecting,
                         selectedCountry = COUNTRY_MAP[localConnectingCountry ?: runtime.activeNode?.country ?: selectedCountry]
@@ -407,7 +417,7 @@ private fun AeroGateScreen() {
                                     try {
                                         ipResult = repo.checkCurrentIp(if (isConnected) runtime.localSocksPort else 0)
                                         if (ipResult == null) {
-                                            statusNotice = "Không kiểm tra được IP hiện tại."
+                                            statusNotice = strings.ipCheckFailed
                                         }
                                     } finally {
                                         isCheckingIp = false
@@ -418,7 +428,6 @@ private fun AeroGateScreen() {
                     )
                 }
 
-                // Section Header: 7 Countries (Near -> Far)
                 item {
                     Row(
                         modifier = Modifier
@@ -429,7 +438,7 @@ private fun AeroGateScreen() {
                     ) {
                         Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                             Text(
-                                text = "Chọn quốc gia (Ping gần → xa)",
+                                text = strings.selectCountryTitle,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = Color(0xFFF1F5F9),
@@ -437,7 +446,7 @@ private fun AeroGateScreen() {
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "Chạm quốc gia để tự chọn node nhanh nhất",
+                                text = strings.selectCountrySubtitle,
                                 fontSize = 11.sp,
                                 color = Color(0xFF94A3B8),
                                 maxLines = 1,
@@ -456,23 +465,25 @@ private fun AeroGateScreen() {
                                     color = Color(0xFF38BDF8)
                                 )
                                 Spacer(Modifier.width(6.dp))
-                                Text("Đang đo...", fontSize = 12.sp, color = Color(0xFF38BDF8), maxLines = 1)
+                                Text(strings.measuringPingBtn, fontSize = 12.sp, color = Color(0xFF38BDF8), maxLines = 1)
                             } else {
-                                Text("⟳ Đo ping", fontSize = 12.sp, color = Color(0xFF38BDF8), maxLines = 1)
+                                Text(strings.refreshPingBtn, fontSize = 12.sp, color = Color(0xFF38BDF8), maxLines = 1)
                             }
                         }
                     }
                 }
 
-                // 7 Country Rows (strictly clean country list, near -> far)
                 items(sortedCountries, key = { it.code }) { country ->
                     val summary = countryPings[country.code]
                     val isThisConnected = isConnected && runtime.activeNode?.country == country.code
                     val isThisConnecting = isBusyConnecting && (localConnectingCountry == country.code || runtime.activeNode?.country == country.code)
                     val isSelected = selectedCountry == country.code
+                    val localizedCountryName = strings.countryNames[country.code] ?: country.nameEn
 
                     CountryRowCard(
+                        strings = strings,
                         country = country,
+                        localizedName = localizedCountryName,
                         summary = summary,
                         isSelected = isSelected,
                         isConnected = isThisConnected,
@@ -480,10 +491,9 @@ private fun AeroGateScreen() {
                         isScanning = isScanningPings && summary == null,
                         onClick = {
                             if (isThisConnected) {
-                                // Already connected to this country; allow quick node switch or keep
                                 Toast.makeText(
                                     context,
-                                    "Đang kết nối ${country.nameVi}. Nhấn 'Đổi node' để đổi IP khác hoặc nút nguồn để ngắt.",
+                                    strings.alreadyConnectedToast(localizedCountryName),
                                     Toast.LENGTH_SHORT
                                 ).show()
                             } else {
@@ -493,15 +503,26 @@ private fun AeroGateScreen() {
                     )
                 }
 
-                item {
-                    Spacer(Modifier.height(12.dp))
-                }
+                item { Spacer(Modifier.height(12.dp)) }
             }
         }
     }
 
+    if (showLanguageDialog) {
+        LanguagePickerDialog(
+            strings = strings,
+            current = currentLang,
+            onSelect = {
+                setLanguage(it)
+                showLanguageDialog = false
+            },
+            onDismiss = { showLanguageDialog = false }
+        )
+    }
+
     if (showAddConfigDialog) {
         AddConfigDialog(
+            strings = strings,
             initialCountry = selectedCountry,
             onDismiss = { showAddConfigDialog = false },
             onSave = { rawInput, code ->
@@ -520,6 +541,9 @@ private fun AeroGateScreen() {
 
     if (showSettingsDialog) {
         SettingsDialog(
+            strings = strings,
+            currentLang = currentLang,
+            onSelectLang = { setLanguage(it) },
             xrayVersion = xrayVersion,
             customNodes = customNodes,
             onDelete = { id ->
@@ -530,7 +554,7 @@ private fun AeroGateScreen() {
                 val json = repo.exportCustomNodesJson()
                 val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 cb.setPrimaryClip(ClipData.newPlainText("AeroGate Config JSON", json))
-                Toast.makeText(context, "Đã sao chép JSON cấu hình vào bộ nhớ tạm.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, strings.copiedJsonToast, Toast.LENGTH_SHORT).show()
             },
             onImportJson = { raw ->
                 val (added, msg) = repo.importCustomNodesJson(raw)
@@ -546,6 +570,7 @@ private fun AeroGateScreen() {
 
 @Composable
 private fun HeroConnectionCard(
+    strings: UiStrings,
     isConnected: Boolean,
     isConnecting: Boolean,
     selectedCountry: CountryInfo,
@@ -569,6 +594,7 @@ private fun HeroConnectionCard(
         },
         label = "ringColor"
     )
+    val countryName = strings.countryNames[selectedCountry.code] ?: selectedCountry.nameEn
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -583,17 +609,11 @@ private fun HeroConnectionCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            ringColor.copy(alpha = 0.12f),
-                            Color.Transparent
-                        )
-                    )
+                    Brush.verticalGradient(listOf(ringColor.copy(alpha = 0.12f), Color.Transparent))
                 )
                 .padding(18.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Big Power Button with Custom Canvas Icon (never Unicode tofu)
             Box(
                 modifier = Modifier
                     .size(92.dp)
@@ -609,19 +629,16 @@ private fun HeroConnectionCard(
                         strokeWidth = 3.5.dp
                     )
                 }
-                PowerIconCanvas(
-                    color = ringColor,
-                    size = 38.dp
-                )
+                PowerIconCanvas(color = ringColor, size = 38.dp)
             }
 
             Spacer(Modifier.height(12.dp))
 
             Text(
                 text = when {
-                    isConnected -> "Đã kết nối · ${selectedCountry.flag} ${selectedCountry.nameVi}"
-                    isConnecting -> "Đang kết nối · ${selectedCountry.flag} ${selectedCountry.nameVi}"
-                    else -> "Sẵn sàng · ${selectedCountry.flag} ${selectedCountry.nameVi}"
+                    isConnected -> "${strings.statusConnected} · ${selectedCountry.flag} $countryName"
+                    isConnecting -> "${strings.statusConnecting} · ${selectedCountry.flag} $countryName"
+                    else -> "${strings.statusReady} · ${selectedCountry.flag} $countryName"
                 },
                 fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,
@@ -633,7 +650,7 @@ private fun HeroConnectionCard(
             when {
                 isConnecting -> {
                     Text(
-                        text = connectingStep.ifBlank { "Đang thiết lập đường hầm Xray-core..." },
+                        text = connectingStep.ifBlank { strings.connectingDefaultStep },
                         fontSize = 12.sp,
                         color = Color(0xFFFBBF24)
                     )
@@ -657,7 +674,7 @@ private fun HeroConnectionCard(
                 }
                 else -> {
                     Text(
-                        text = "Chạm nút nguồn hoặc chọn 1 quốc gia bên dưới để kết nối",
+                        text = strings.tapToConnectHint,
                         fontSize = 12.sp,
                         color = Color(0xFF94A3B8)
                     )
@@ -685,11 +702,7 @@ private fun HeroConnectionCard(
 
             if (!statusNotice.isNullOrBlank()) {
                 Spacer(Modifier.height(8.dp))
-                Text(
-                    text = statusNotice,
-                    fontSize = 12.sp,
-                    color = Color(0xFFFCA5A5)
-                )
+                Text(text = statusNotice, fontSize = 12.sp, color = Color(0xFFFCA5A5))
             }
 
             if (isConnected) {
@@ -704,7 +717,7 @@ private fun HeroConnectionCard(
                         shape = RoundedCornerShape(12.dp),
                         border = BorderStroke(1.dp, Color(0xFF334155))
                     ) {
-                        Text("↻ Đổi node khác", fontSize = 12.5.sp, color = Color(0xFFE2E8F0))
+                        Text(strings.switchNodeBtn, fontSize = 12.5.sp, color = Color(0xFFE2E8F0), maxLines = 1)
                     }
                     OutlinedButton(
                         onClick = onCheckIp,
@@ -714,9 +727,10 @@ private fun HeroConnectionCard(
                         border = BorderStroke(1.dp, Color(0xFF334155))
                     ) {
                         Text(
-                            text = if (isCheckingIp) "Đang kiểm tra..." else "🌐 Kiểm tra IP",
+                            text = if (isCheckingIp) strings.checkingIpBtn else strings.checkIpBtn,
                             fontSize = 12.5.sp,
-                            color = Color(0xFF38BDF8)
+                            color = Color(0xFF38BDF8),
+                            maxLines = 1
                         )
                     }
                 }
@@ -727,7 +741,9 @@ private fun HeroConnectionCard(
 
 @Composable
 private fun CountryRowCard(
+    strings: UiStrings,
     country: CountryInfo,
+    localizedName: String,
     summary: CountryPingSummary?,
     isSelected: Boolean,
     isConnected: Boolean,
@@ -775,23 +791,19 @@ private fun CountryRowCard(
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = country.nameVi,
+                            text = localizedName,
                             fontSize = 15.5.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = Color(0xFFF8FAFC)
                         )
                         Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = country.code,
-                            fontSize = 11.sp,
-                            color = Color(0xFF94A3B8)
-                        )
+                        Text(text = country.code, fontSize = 11.sp, color = Color(0xFF94A3B8))
                     }
                     val subtext = when {
-                        isConnected -> "Đang kết nối qua Xray-core"
-                        isConnecting -> "Đang tìm & kết nối node nhanh nhất..."
-                        summary != null && summary.aliveCount > 0 -> "${country.cityHint} · ${summary.aliveCount} node sẵn sàng"
-                        summary != null -> "${country.cityHint} · Đang làm mới nguồn"
+                        isConnected -> strings.rowConnectedSub
+                        isConnecting -> strings.rowConnectingSub
+                        summary != null && summary.aliveCount > 0 -> "${country.cityHint} · ${strings.rowNodesReady(summary.aliveCount)}"
+                        summary != null -> "${country.cityHint} · ${strings.rowRefreshingSub}"
                         else -> country.cityHint
                     }
                     Text(
@@ -810,7 +822,6 @@ private fun CountryRowCard(
 
             Spacer(Modifier.width(10.dp))
 
-            // Right side: Ping pill or Connecting spinner
             when {
                 isConnecting -> {
                     CircularProgressIndicator(
@@ -833,9 +844,7 @@ private fun CountryRowCard(
                         )
                     }
                 }
-                isScanning -> {
-                    Text("...", fontSize = 12.sp, color = Color(0xFF64748B))
-                }
+                isScanning -> Text("...", fontSize = 12.sp, color = Color(0xFF64748B))
                 summary?.bestPingMs != null -> {
                     val ms = summary.bestPingMs
                     val pingColor = when {
@@ -856,9 +865,7 @@ private fun CountryRowCard(
                         )
                     }
                 }
-                else -> {
-                    Text("--", fontSize = 12.sp, color = Color(0xFF64748B))
-                }
+                else -> Text("--", fontSize = 12.sp, color = Color(0xFF64748B))
             }
         }
     }
@@ -889,9 +896,56 @@ private fun PowerIconCanvas(color: Color, size: Dp) {
     }
 }
 
+@Composable
+private fun LanguagePickerDialog(
+    strings: UiStrings,
+    current: AppLanguage,
+    onSelect: (AppLanguage) -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Color(0xFF111A2E),
+        titleContentColor = Color(0xFFF8FAFC),
+        textContentColor = Color(0xFFCBD5E1),
+        title = { Text(strings.languageLabel, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                AppLanguage.entries.forEach { lang ->
+                    val selected = lang == current
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (selected) Color(0xFF1A2D4F) else Color(0xFF0B1324))
+                            .clickable { onSelect(lang) }
+                            .padding(horizontal = 14.dp, vertical = 11.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = lang.nativeName,
+                            fontSize = 14.sp,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                            color = if (selected) Color(0xFF38BDF8) else Color(0xFFF1F5F9)
+                        )
+                        if (selected) {
+                            Text("✓", fontSize = 14.sp, color = Color(0xFF38BDF8), fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(strings.closeBtn) }
+        }
+    )
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AddConfigDialog(
+    strings: UiStrings,
     initialCountry: String,
     onDismiss: () -> Unit,
     onSave: (String, String) -> Unit
@@ -904,13 +958,13 @@ private fun AddConfigDialog(
         containerColor = Color(0xFF111A2E),
         titleContentColor = Color(0xFFF8FAFC),
         textContentColor = Color(0xFFCBD5E1),
-        title = { Text("Thêm cấu hình Xray riêng", fontWeight = FontWeight.Bold) },
+        title = { Text(strings.addDialogTitle, fontWeight = FontWeight.Bold) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("Chọn quốc gia gắn nhãn:", fontSize = 12.sp, color = Color(0xFF94A3B8))
+                Text(strings.selectCountryLabel, fontSize = 12.sp, color = Color(0xFF94A3B8))
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -926,7 +980,7 @@ private fun AddConfigDialog(
                 OutlinedTextField(
                     value = rawText,
                     onValueChange = { rawText = it },
-                    label = { Text("Link vless://, trojan://, vmess://, ss:// hoặc URL Sub") },
+                    label = { Text(strings.pasteUriHint) },
                     minLines = 3,
                     maxLines = 6,
                     modifier = Modifier.fillMaxWidth()
@@ -938,17 +992,21 @@ private fun AddConfigDialog(
                 onClick = { onSave(rawText, chosenCountry) },
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF38BDF8))
             ) {
-                Text("Lưu & kết nối", color = Color(0xFF06131F), fontWeight = FontWeight.SemiBold)
+                Text(strings.saveAndConnectBtn, color = Color(0xFF06131F), fontWeight = FontWeight.SemiBold)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Hủy") }
+            TextButton(onClick = onDismiss) { Text(strings.cancelBtn) }
         }
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SettingsDialog(
+    strings: UiStrings,
+    currentLang: AppLanguage,
+    onSelectLang: (AppLanguage) -> Unit,
     xrayVersion: String,
     customNodes: List<VpnNode>,
     onDelete: (String) -> Unit,
@@ -964,29 +1022,45 @@ private fun SettingsDialog(
         containerColor = Color(0xFF111A2E),
         titleContentColor = Color(0xFFF8FAFC),
         textContentColor = Color(0xFFCBD5E1),
-        title = { Text("Cài đặt & Cấu hình riêng", fontWeight = FontWeight.Bold) },
+        title = { Text(strings.settingsTitle, fontWeight = FontWeight.Bold) },
         text = {
             Column(
                 modifier = Modifier
-                    .heightIn(max = 380.dp)
+                    .heightIn(max = 410.dp)
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                Text(strings.languageLabel, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFF1F5F9))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    AppLanguage.entries.forEach { lang ->
+                        FilterChip(
+                            selected = lang == currentLang,
+                            onClick = { onSelectLang(lang) },
+                            label = { Text(lang.nativeName, fontSize = 11.5.sp) }
+                        )
+                    }
+                }
+
+                HorizontalDivider(color = Color(0xFF1E293B))
+
                 Text(
-                    text = "Lõi VPN: Xray-core $xrayVersion + hev-socks5-tunnel (chặn QUIC UDP/443 tự động, hỗ trợ Steam & cổng nạp quốc tế).",
+                    text = strings.coreDescription(xrayVersion),
                     fontSize = 12.sp,
                     color = Color(0xFF94A3B8)
                 )
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = onExportJson, modifier = Modifier.weight(1f)) {
-                        Text("Xuất JSON", fontSize = 12.sp)
+                        Text(strings.exportJsonBtn, fontSize = 12.sp, maxLines = 1)
                     }
                     OutlinedButton(
                         onClick = { showImportBox = !showImportBox },
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text("Nhập JSON", fontSize = 12.sp)
+                        Text(strings.importJsonBtn, fontSize = 12.sp, maxLines = 1)
                     }
                 }
 
@@ -994,7 +1068,7 @@ private fun SettingsDialog(
                     OutlinedTextField(
                         value = importText,
                         onValueChange = { importText = it },
-                        label = { Text("Dán JSON cấu hình tại đây") },
+                        label = { Text(strings.pasteJsonLabel) },
                         minLines = 3,
                         maxLines = 5,
                         modifier = Modifier.fillMaxWidth()
@@ -1007,14 +1081,14 @@ private fun SettingsDialog(
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Xác nhận nhập JSON")
+                        Text(strings.confirmImportBtn)
                     }
                 }
 
                 HorizontalDivider(color = Color(0xFF1E293B))
 
                 Text(
-                    text = "Cấu hình riêng đã lưu (${customNodes.size})",
+                    text = strings.savedConfigsTitle(customNodes.size),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = Color(0xFFF1F5F9)
@@ -1022,7 +1096,7 @@ private fun SettingsDialog(
 
                 if (customNodes.isEmpty()) {
                     Text(
-                        text = "Chưa có cấu hình riêng. App đang dùng nguồn Xray cộng đồng GitHub tự động cập nhật.",
+                        text = strings.noCustomConfigsHint,
                         fontSize = 12.sp,
                         color = Color(0xFF64748B)
                     )
@@ -1051,7 +1125,7 @@ private fun SettingsDialog(
                                 onClick = { onDelete(node.id) },
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                             ) {
-                                Text("Xóa", fontSize = 11.5.sp, color = Color(0xFFFB7185))
+                                Text(strings.deleteBtn, fontSize = 11.5.sp, color = Color(0xFFFB7185))
                             }
                         }
                     }
@@ -1059,7 +1133,7 @@ private fun SettingsDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Đóng") }
+            TextButton(onClick = onDismiss) { Text(strings.closeBtn) }
         }
     )
 }

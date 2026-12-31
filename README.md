@@ -1,66 +1,58 @@
 # AeroGate VPN v2.0 (Xray-core Architecture)
 
-Hệ thống VPN mã nguồn mở chạy lõi **Xray-core v26.12.31** (hỗ trợ **VLESS / REALITY / Trojan / VMess / Shadowsocks / SOCKS5 / HTTP**) tối ưu cho **7 quốc gia**:
+Open-source **Xray-core v26.12.31** VPN supporting **VLESS / REALITY / Trojan / VMess / Shadowsocks / SOCKS5 / HTTP** across **7 countries**:
 
 - 🇺🇦 **Ukraine (`UA`)**
-- 🇯🇵 **Nhật Bản (`JP`)**
-- 🇺🇸 **Hoa Kỳ (`US`)**
+- 🇯🇵 **Japan (`JP`)**
+- 🇺🇸 **United States (`US`)**
 - 🇧🇷 **Brazil (`BR`)**
-- 🇭🇰 **Hồng Kông (`HK`)**
-- 🇰🇷 **Hàn Quốc (`KR`)**
+- 🇭🇰 **Hong Kong (`HK`)**
+- 🇰🇷 **South Korea (`KR`)**
 - 🇸🇬 **Singapore (`SG`)**
 
----
-
-## Điểm nâng cấp cốt lõi ở v2.0
-
-1. **Lõi Xray-core thật thay cho proxy mở kém ổn định**:
-   - **Android APK**: Tích hợp trực tiếp **`2dust/AndroidLibXrayLite` (`libv2ray.aar` v26.12.31)** + **`hev-socks5-tunnel` v2.21.0** (`tun2socks` + `mapdns`, hỗ trợ IPv4 + IPv6 toàn thiết bị).
-   - **Windows Chrome & Edge**: Bộ **PC Helper** bọc **`XTLS/Xray-core` (`xray.exe` v26.12.31)**, điều khiển 1-chạm từ Extension Manifest V3.
-   - Tự động chặn `UDP/443` (QUIC) trong định tuyến Xray giúp Chrome/Edge và ứng dụng truy cập mượt **`store.steampowered.com`**, cổng nạp quốc tế như **Endfield JP (`topup.gryphline.com`)**, và Cloudflare mà không gặp lỗi `ERR_QUIC_PROTOCOL_ERROR`.
-2. **Thuật toán ping gần → xa (`Near-to-Far`) + Kết nối tức thì node đầu tiên vượt qua kiểm tra**:
-   - Tự động quét ping TCP song song cả 7 quốc gia trong ~2 giây và sắp xếp danh sách từ ping thấp nhất đến cao nhất.
-   - Khi chạm một quốc gia, ứng dụng phản hồi ngay lập tức (0ms spinner), đua song song các node ping thấp nhất bằng kiểm tra thực tế qua Xray-core tới **`store.steampowered.com`** và kết nối ngay node đầu tiên thành công.
-3. **Giao diện tối giản chỉ 7 quốc gia**:
-   - Không còn danh sách hàng chục IP rườm rà.
-   - Có nút **`⟳ Đo lại ping`**, **`↻ Đổi node khác`**, **`🌐 Kiểm tra IP`**, và hộp thoại **`+ Config`** hỗ trợ dán link `vless://`, `trojan://`, `vmess://`, `ss://` hoặc URL Subscription riêng (đồng bộ Xuất/Nhập JSON giữa Android và PC).
+### Multi-Language UI (English Default)
+Built-in instant language switcher on both **Android** and **Chrome/Edge Extension**:
+**English** (default) · **中文 (简体)** · **日本語** · **한국어** · **Tiếng Việt** · **Українська** · **Português (BR)**.
 
 ---
 
-## 1. Cài đặt trên Android
+## Key Features
 
-- Cài trực tiếp file APK dựng sẵn tại: `dist/AeroGateVPN-Android.apk` (hoặc giải nén `dist/AeroGateVPN-Android-APK.zip`).
-- Yêu cầu: Android 10+ (API 29+), hỗ trợ đầy đủ `arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`.
-- Mở **AeroGate VPN** → chạm trực tiếp quốc gia muốn vào (ví dụ **Nhật Bản**) → đồng ý cấp quyền VPN lần đầu → xong!
-
----
-
-## 2. Cài đặt trên Chrome & Microsoft Edge (Windows)
-
-### Bước 1: Chạy PC Helper (Xray-core)
-Mở thư mục `pc-helper/` và chạy một trong hai file:
-- `Start-AeroGate-Helper.bat` — mở kèm cửa sổ trạng thái (dễ theo dõi).
-- `Start-AeroGate-Background.vbs` — chạy ẩn hoàn toàn dưới nền (không hiện cửa sổ console).
-- Khi muốn tắt hẳn Helper: chạy `Stop-AeroGate-Helper.bat`.
-
-*(Yêu cầu Node.js 18+. Helper mở API nội bộ `http://127.0.0.1:17890`, SOCKS5 `127.0.0.1:10808`, HTTP `127.0.0.1:10809`.)*
-
-### Bước 2: Nạp Extension vào Chrome hoặc Edge
-1. Mở `chrome://extensions` (Chrome) hoặc `edge://extensions` (Edge).
-2. Bật **Developer mode (Chế độ nhà phát triển)**.
-3. Nhấn **Load unpacked (Tải tiện ích đã giải nén)** và chọn thư mục `extension/` (hoặc giải nén `dist/AeroGateVPN-Extension-Chrome-Edge.zip`).
-4. Mở popup **AeroGate VPN**, thấy trạng thái xanh `Xray-core 26.12.31 · Sẵn sàng` → chạm bất kỳ quốc gia nào trong 7 nước để kết nối ngay!
+1. **Real Xray-core Engine (No Unstable Open HTTP Proxies)**:
+   - **Android APK**: Embeds **`2dust/AndroidLibXrayLite` (`libv2ray.aar` v26.12.31)** + **`hev-socks5-tunnel` v2.21.0** (`tun2socks` + `mapdns` with full IPv4 + IPv6 routing).
+   - **Chrome & Edge (Windows)**: Manifest V3 extension paired with a lightweight Windows PC Helper wrapping **`XTLS/Xray-core` (`xray.exe` v26.12.31)**.
+   - Automatically blocks `UDP/443` (QUIC) in Xray routing so **Steam (`store.steampowered.com`)**, regional game top-up portals (e.g. **Endfield JP `topup.gryphline.com`**), and Cloudflare sites load cleanly without `ERR_QUIC_PROTOCOL_ERROR`.
+2. **Near-to-Far Ping Sorting + Instant First-Winner Connect**:
+   - Parallel TCP ping sweep across all 7 countries in ~2 seconds, sorted strictly lowest ping → highest ping.
+   - Tapping any country shows an instant 0ms spinner and races lowest-ping nodes with real Xray-core HTTPS verification against Steam, connecting immediately to the first winner.
+3. **Custom Configs & Subscriptions**:
+   - Paste any `vless://`, `trojan://`, `vmess://`, `ss://`, `socks5://`, `http://` link or Subscription URL, and sync custom configs between Android and PC via JSON Export/Import.
 
 ---
 
-## Cấu trúc thư mục
+## Quick Start
+
+### 1. Android
+- Download **`AeroGateVPN-Android.apk`** from [GitHub Releases](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases) (or `dist/AeroGateVPN-Android.apk`).
+- Requires Android 10+ (API 29+), supports `arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`.
+
+### 2. Chrome & Microsoft Edge (Windows)
+1. If cloned from Git, run `setup-cores.ps1` once to download the official Xray-core binaries (`xray.exe`, `libv2ray.aar`, `hev-socks5-tunnel.aar`).
+2. Double-click **`Run-AeroGate-VPN.bat`** to start the silent background PC Helper (`127.0.0.1:17890`). Use **`Stop-AeroGate-VPN.bat`** whenever you want to stop it.
+3. Open `chrome://extensions` or `edge://extensions` → enable **Developer mode** → **Load unpacked** → select the `extension/` folder.
+
+---
+
+## Project Structure
 
 ```text
-D:\VPN project\
-├── android/            # Mã nguồn Android Jetpack Compose + libv2ray.aar + hev-socks5-tunnel.aar
-├── pc-helper/          # Windows local Xray-core helper (server.mjs, xray-parser.mjs, bin/xray.exe)
-├── extension/          # Extension Manifest V3 cho Chrome & Edge
-├── dist/               # Thành phẩm đóng gói sẵn (APK, ZIP Android, ZIP Extension)
-├── sample-servers.json # File JSON mẫu để Nhập/Xuất cấu hình riêng
+AeroGate-VPN/
+├── android/               # Android Jetpack Compose app (Xray-core + hev-socks5-tunnel)
+├── pc-helper/             # Windows local Xray-core helper (server.mjs + xray-parser.mjs)
+├── extension/             # Chrome & Edge Manifest V3 extension (7 UI languages)
+├── Run-AeroGate-VPN.bat   # One-click silent Windows helper launcher
+├── Stop-AeroGate-VPN.bat  # One-click helper stopper
+├── setup-cores.ps1        # Downloads official Xray-core & tun2socks binaries
+├── sample-servers.json    # Sample JSON for custom config Import/Export
 └── README.md
 ```

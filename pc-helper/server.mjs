@@ -51,6 +51,7 @@ const runtimeState = {
   country: 'JP',
   node: null,
   connectingStep: '',
+  connectingStepMeta: null,
   connectedSince: 0,
   lastError: null,
   countryPings: {},
@@ -499,7 +500,7 @@ async function startMainXrayTunnel(node) {
   if (!ready) {
     killProc(proc);
     if (activeXrayProc === proc) activeXrayProc = null;
-    throw new Error('Xray-core không mở được cổng local 10808.');
+    throw new Error('Xray-core failed to bind local port 10808.');
   }
 }
 
@@ -516,6 +517,7 @@ function stopActiveTunnel(resetState = true) {
     runtimeState.state = 'disconnected';
     runtimeState.node = null;
     runtimeState.connectingStep = '';
+    runtimeState.connectingStepMeta = null;
     runtimeState.connectedSince = 0;
     runtimeState.lastError = null;
   }
@@ -523,7 +525,7 @@ function stopActiveTunnel(resetState = true) {
 
 async function connectCountryFlow(countryCode, rotate = false) {
   const code = String(countryCode || 'JP').toUpperCase();
-  if (!COUNTRY_MAP[code]) throw new Error(`Quốc gia không hỗ trợ: ${code}`);
+  if (!COUNTRY_MAP[code]) throw new Error(`Unsupported country: ${code}`);
 
   const myToken = ++connectToken;
   if (rotate && runtimeState.excludedCountry === code && runtimeState.node?.id) {
@@ -542,7 +544,8 @@ async function connectCountryFlow(countryCode, rotate = false) {
   runtimeState.node = null;
   runtimeState.lastError = null;
   runtimeState.connectedSince = 0;
-  runtimeState.connectingStep = `Đang quét ping gần → xa (${COUNTRY_MAP[code].nameVi})...`;
+  runtimeState.connectingStep = `Scanning ping near → far (${COUNTRY_MAP[code].nameEn})...`;
+  runtimeState.connectingStepMeta = { key: 'scanning', country: code };
 
   try {
     let candidates = (await getPingSortedNodes(code, false)).filter((n) => !runtimeState.excludedIds.has(n.id));
@@ -554,7 +557,7 @@ async function connectCountryFlow(countryCode, rotate = false) {
     }
 
     if (candidates.length === 0) {
-      throw new Error(`Không tìm thấy node ${COUNTRY_MAP[code].nameVi} phản hồi.`);
+      throw new Error(`No responsive ${COUNTRY_MAP[code].nameEn} nodes found.`);
     }
 
     const maxTest = candidates.slice(0, 36);
@@ -567,7 +570,8 @@ async function connectCountryFlow(countryCode, rotate = false) {
       const wave = maxTest.slice(i, i + waveSize);
       const minTcp = Math.min(...wave.map((n) => n.latencyMs));
       const hint = minTcp < 9000 ? ` (${minTcp}ms)` : '';
-      runtimeState.connectingStep = `Đang xác thực Xray + Steam${hint}...`;
+      runtimeState.connectingStep = `Verifying Xray + Steam${hint}...`;
+      runtimeState.connectingStepMeta = { key: 'verifying', ms: minTcp < 9000 ? minTcp : null };
 
       const { steamWinner, fallbackWinner } = await raceWaveWithXray(wave, myToken);
       if (myToken !== connectToken) return null;
@@ -587,10 +591,11 @@ async function connectCountryFlow(countryCode, rotate = false) {
 
     winner = winner || bestFallback;
     if (!winner) {
-      throw new Error(`Các node ${COUNTRY_MAP[code].nameVi} chưa vượt qua kiểm tra kết nối Xray. Hãy bấm Đo lại ping hoặc thêm config riêng.`);
+      throw new Error(`No ${COUNTRY_MAP[code].nameEn} nodes passed Xray verification. Try re-pinging or adding a custom config.`);
     }
 
-    runtimeState.connectingStep = `Đang khởi động đường hầm Xray (${winner.protocol} · ${winner.latencyMs}ms)...`;
+    runtimeState.connectingStep = `Starting Xray tunnel (${winner.protocol} · ${winner.latencyMs}ms)...`;
+    runtimeState.connectingStepMeta = { key: 'starting', protocol: winner.protocol, ms: winner.latencyMs };
     await startMainXrayTunnel(winner);
     if (myToken !== connectToken) {
       stopActiveTunnel(false);
@@ -601,6 +606,7 @@ async function connectCountryFlow(countryCode, rotate = false) {
     runtimeState.country = code;
     runtimeState.node = winner;
     runtimeState.connectingStep = '';
+    runtimeState.connectingStepMeta = null;
     runtimeState.connectedSince = Date.now();
     runtimeState.lastError = null;
     return winner;
@@ -608,7 +614,8 @@ async function connectCountryFlow(countryCode, rotate = false) {
     if (myToken === connectToken) {
       runtimeState.state = 'error';
       runtimeState.connectingStep = '';
-      runtimeState.lastError = err.message || 'Lỗi kết nối Xray';
+      runtimeState.connectingStepMeta = null;
+      runtimeState.lastError = err.message || 'Xray connection failed';
     }
     throw err;
   }
@@ -700,6 +707,7 @@ function buildStatusPayload() {
     socksPort: SOCKS_PORT,
     httpPort: HTTP_PORT,
     connectingStep: runtimeState.connectingStep,
+    connectingStepMeta: runtimeState.connectingStepMeta,
     connectedSince: runtimeState.connectedSince,
     lastError: runtimeState.lastError,
     countryPings: runtimeState.countryPings,
@@ -766,7 +774,7 @@ const server = http.createServer(async (req, res) => {
     if (pathname === '/api/check-ip' && req.method === 'GET') {
       const ipInfo = await checkExitIp();
       if (!ipInfo) {
-        sendJson(res, 502, { ok: false, error: 'Không kiểm tra được IP hiện tại.' });
+        sendJson(res, 502, { ok: false, error: 'Could not verify exit IP.' });
       } else {
         sendJson(res, 200, { ok: true, ...ipInfo });
       }
@@ -783,14 +791,14 @@ const server = http.createServer(async (req, res) => {
       const country = String(body.country || 'JP').toUpperCase();
       const input = String(body.input || '').trim();
       if (!COUNTRY_MAP[country]) {
-        sendJson(res, 400, { ok: false, error: 'Quốc gia không hợp lệ.' });
+        sendJson(res, 400, { ok: false, error: 'Invalid country code.' });
         return;
       }
       let lines = [];
       if (/^https?:\/\//i.test(input) && !input.includes('\n') && !input.includes('@')) {
         const subText = await fetchText(input, 9000);
         if (!subText) {
-          sendJson(res, 400, { ok: false, error: 'Không tải được Subscription URL.' });
+          sendJson(res, 400, { ok: false, error: 'Failed to download Subscription URL.' });
           return;
         }
         lines = decodeSubscriptionLines(subText);
@@ -804,7 +812,7 @@ const server = http.createServer(async (req, res) => {
         .slice(0, 60);
 
       if (parsed.length === 0) {
-        sendJson(res, 400, { ok: false, error: 'Không nhận diện được link VLESS/Trojan/VMess/SS hợp lệ.' });
+        sendJson(res, 400, { ok: false, error: 'No valid VLESS/Trojan/VMess/SS links found.' });
         return;
       }
 

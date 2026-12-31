@@ -3,7 +3,7 @@
   "name": "AeroGate VPN — Xray 7 Countries",
   "short_name": "AeroGate VPN",
   "version": "2.0.0",
-  "description": "VPN Xray-core (VLESS/REALITY/Trojan/VMess/SS) cho 7 quốc gia: Ukraine, Nhật Bản, Hoa Kỳ, Brazil, Hồng Kông, Hàn Quốc, Singapore. Tối ưu ping gần → xa, vào Steam & cổng nạp quốc tế.",
+  "description": "Open-source Xray-core VPN (VLESS/REALITY/Trojan/VMess/SS) for 7 countries: Ukraine, Japan, US, Brazil, Hong Kong, South Korea, Singapore. Near-to-far ping & Steam-verified.",
   "permissions": [
     "proxy",
     "storage",

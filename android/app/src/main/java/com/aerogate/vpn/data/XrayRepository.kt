@@ -2,6 +2,7 @@ package com.aerogate.vpn.data
 
 import android.content.Context
 import android.util.Base64
+import com.aerogate.vpn.i18n.AppStrings
 import com.aerogate.vpn.model.COUNTRY_MAP
 import com.aerogate.vpn.model.IpCheckResult
 import com.aerogate.vpn.model.SUPPORTED_COUNTRIES
@@ -89,8 +90,9 @@ class XrayRepository(private val context: Context) {
     }
 
     suspend fun addCustomInput(rawInput: String, countryCode: String): Pair<Int, String> = withContext(Dispatchers.IO) {
+        val strings = AppStrings.forContext(context)
         val trimmed = rawInput.trim()
-        if (trimmed.isEmpty()) return@withContext 0 to "Vui lòng dán link VLESS/Trojan/VMess/SS hoặc URL subscription."
+        if (trimmed.isEmpty()) return@withContext 0 to strings.emptyUriError
 
         val linesToParse = if (trimmed.startsWith("http://", true) || trimmed.startsWith("https://", true)) {
             val singleLine = !trimmed.contains("\n")
@@ -99,7 +101,7 @@ class XrayRepository(private val context: Context) {
                 listOf(trimmed)
             } else {
                 val downloaded = fetchTextUrl(trimmed, 9000)
-                    ?: return@withContext 0 to "Không tải được Subscription URL."
+                    ?: return@withContext 0 to strings.subDownloadError
                 decodeSubscriptionLines(downloaded)
             }
         } else {
@@ -112,7 +114,7 @@ class XrayRepository(private val context: Context) {
         }.take(60)
 
         if (parsed.isEmpty()) {
-            return@withContext 0 to "Không nhận diện được link cấu hình hợp lệ (hỗ trợ vless://, trojan://, vmess://, ss://, socks5://, http://)."
+            return@withContext 0 to strings.invalidUriError
         }
 
         val existing = getCustomNodes().toMutableList()
@@ -126,7 +128,8 @@ class XrayRepository(private val context: Context) {
             }
         }
         saveCustomNodes(existing)
-        added to "Đã thêm $added cấu hình cho ${COUNTRY_MAP[countryCode]?.nameVi ?: countryCode}."
+        val cName = strings.countryNames[countryCode] ?: COUNTRY_MAP[countryCode]?.nameEn ?: countryCode
+        added to strings.addedConfigsToast(added, cName)
     }
 
     fun deleteCustomNode(nodeId: String) {
@@ -146,6 +149,7 @@ class XrayRepository(private val context: Context) {
     }
 
     fun importCustomNodesJson(rawJson: String): Pair<Int, String> {
+        val strings = AppStrings.forContext(context)
         return try {
             val trimmed = rawJson.trim()
             val arr = if (trimmed.startsWith("[")) {
@@ -168,9 +172,9 @@ class XrayRepository(private val context: Context) {
                 }
             }
             saveCustomNodes(existing)
-            added to "Đã nhập thành công $added cấu hình."
+            added to strings.importedConfigsToast(added)
         } catch (e: Exception) {
-            0 to "JSON không hợp lệ: ${e.message}"
+            0 to "${strings.invalidJsonError}: ${e.message}"
         }
     }
 
@@ -333,9 +337,10 @@ class XrayRepository(private val context: Context) {
         onProgress: (String) -> Unit = {}
     ): VpnNode? = withContext(Dispatchers.IO) {
         ensureXrayEnv()
-        val countryName = COUNTRY_MAP[countryCode]?.nameVi ?: countryCode
+        val strings = AppStrings.forContext(context)
+        val countryName = strings.countryNames[countryCode] ?: COUNTRY_MAP[countryCode]?.nameEn ?: countryCode
 
-        onProgress("Đang quét ping gần → xa ($countryName)...")
+        onProgress(strings.scanningNearToFar(countryName))
         var candidates = getPingSortedNodes(countryCode, forceSweep = false)
             .filterNot { it.id in excludeIds }
 
@@ -354,7 +359,7 @@ class XrayRepository(private val context: Context) {
             val wave = maxTest.subList(waveStart, minOf(waveStart + waveSize, maxTest.size))
             val minTcp = wave.minOfOrNull { it.latencyMs }?.takeIf { it < 9000 }
             val hint = if (minTcp != null) " (${minTcp}ms)" else ""
-            onProgress("Đang xác thực Xray + Steam$hint...")
+            onProgress(strings.verifyingXraySteam(hint))
 
             val winner = raceWaveForFirstWinner(wave)
             if (winner.steamWinner != null) {
@@ -476,9 +481,10 @@ class XrayRepository(private val context: Context) {
                 val ip = json.optString("ip")
                 val cc = json.optString("country")
                 if (ip.isNotEmpty()) {
+                    val strings = AppStrings.forContext(context)
                     IpCheckResult(
                         ip = ip,
-                        country = COUNTRY_MAP[cc]?.nameVi ?: cc,
+                        country = strings.countryNames[cc] ?: COUNTRY_MAP[cc]?.nameEn ?: cc,
                         countryCode = cc,
                         city = "",
                         isp = "Xray Tunnel",
