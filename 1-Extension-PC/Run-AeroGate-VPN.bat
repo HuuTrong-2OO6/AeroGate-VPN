@@ -5,9 +5,17 @@ cd /d "%~dp0"
 REM Optional silent CLI flag: Run-AeroGate-VPN.bat --stop
 if /I "%~1"=="--stop" goto :do_stop
 
-REM 1. Check if Helper is already running
+REM 1. Check if Helper is already running (and auto-restart if the folder was moved)
 curl.exe -s --max-time 1 http://127.0.0.1:17890/api/status | findstr /C:"\"ok\":true" >nul 2>nul
 if %errorlevel%==0 (
+    powershell -NoProfile -ExecutionPolicy Bypass -Command "try { $st = Invoke-RestMethod 'http://127.0.0.1:17890/api/status' -TimeoutSec 2; $cur = (Resolve-Path '%~dp0core').Path.TrimEnd('\').ToLower(); $run = ([string]$st.baseDir).TrimEnd('\').ToLower(); if ($run -eq $cur -and (Test-Path (Join-Path $cur 'bin\xray.exe'))) { exit 0 } else { exit 2 } } catch { exit 2 }"
+    if errorlevel 2 (
+        echo [Info] Folder location changed - restarting AeroGate VPN Helper from this folder...
+        curl.exe -s -X POST --max-time 2 http://127.0.0.1:17890/api/shutdown >nul 2>nul
+        taskkill /F /IM xray.exe >nul 2>nul
+        ping -n 2 127.0.0.1 >nul
+        goto :start_fresh
+    )
     echo ========================================================
     echo   [RUNNING] AeroGate VPN Helper is already active!
     echo   API: http://127.0.0.1:17890  ^(Xray-core^)
@@ -21,6 +29,8 @@ if %errorlevel%==0 (
     ping -n 2 127.0.0.1 >nul
     exit /b 0
 )
+
+:start_fresh
 
 REM 2. Locate Node.js
 set "NODE_EXE="

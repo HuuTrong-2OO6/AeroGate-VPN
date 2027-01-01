@@ -1,5 +1,6 @@
 import http from 'node:http';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import net from 'node:net';
 import { spawn, execFileSync } from 'node:child_process';
@@ -17,11 +18,52 @@ import {
 } from './xray-parser.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const XRAY_BIN = path.join(__dirname, 'bin', process.platform === 'win32' ? 'xray.exe' : 'xray');
-const CUSTOM_FILE = path.join(__dirname, 'custom-nodes.json');
-const SETTINGS_FILE = path.join(__dirname, 'settings.json');
-const RUNTIME_DIR = path.join(__dirname, 'runtime');
-fs.mkdirSync(RUNTIME_DIR, { recursive: true });
+const XRAY_NAME = process.platform === 'win32' ? 'xray.exe' : 'xray';
+const LOCAL_XRAY_BIN = path.join(__dirname, 'bin', XRAY_NAME);
+const DATA_DIR = process.platform === 'win32' && process.env.LOCALAPPDATA
+  ? path.join(process.env.LOCALAPPDATA, 'AeroGateVPN', 'data')
+  : path.join(os.homedir(), '.aerogate-vpn');
+const CACHED_XRAY_BIN = path.join(DATA_DIR, 'bin', XRAY_NAME);
+const CUSTOM_FILE = path.join(DATA_DIR, 'custom-nodes.json');
+const SETTINGS_FILE = path.join(DATA_DIR, 'settings.json');
+const LEGACY_CUSTOM_FILE = path.join(__dirname, 'custom-nodes.json');
+const LEGACY_SETTINGS_FILE = path.join(__dirname, 'settings.json');
+const RUNTIME_DIR = path.join(os.tmpdir(), 'aerogate-vpn-runtime');
+
+function ensureDir(dir) {
+  try { fs.mkdirSync(dir, { recursive: true }); } catch {}
+}
+
+ensureDir(DATA_DIR);
+ensureDir(RUNTIME_DIR);
+
+// One-time migration from local folder (e.g. written by AeroGate-VPNSetup.exe) into persistent DATA_DIR
+try {
+  if (fs.existsSync(LEGACY_SETTINGS_FILE) && !fs.existsSync(SETTINGS_FILE)) {
+    fs.copyFileSync(LEGACY_SETTINGS_FILE, SETTINGS_FILE);
+  }
+  if (fs.existsSync(LEGACY_CUSTOM_FILE) && !fs.existsSync(CUSTOM_FILE)) {
+    fs.copyFileSync(LEGACY_CUSTOM_FILE, CUSTOM_FILE);
+  }
+} catch {}
+
+// Cache xray binary inside DATA_DIR so moving/renaming the project folder live never breaks active tunnels
+try {
+  if (fs.existsSync(LOCAL_XRAY_BIN)) {
+    ensureDir(path.dirname(CACHED_XRAY_BIN));
+    const srcStat = fs.statSync(LOCAL_XRAY_BIN);
+    const dstStat = fs.existsSync(CACHED_XRAY_BIN) ? fs.statSync(CACHED_XRAY_BIN) : null;
+    if (!dstStat || dstStat.size !== srcStat.size) {
+      fs.copyFileSync(LOCAL_XRAY_BIN, CACHED_XRAY_BIN);
+    }
+  }
+} catch {}
+
+function getXrayBin() {
+  if (fs.existsSync(LOCAL_XRAY_BIN)) return LOCAL_XRAY_BIN;
+  if (fs.existsSync(CACHED_XRAY_BIN)) return CACHED_XRAY_BIN;
+  throw new Error('Xray-core binary not found. Please double-click Run-AeroGate-VPN.bat in the current folder.');
+}
 
 const API_PORT = 17890;
 const SOCKS_PORT = 10808;
@@ -38,7 +80,7 @@ const PING_CACHE_TTL_MS = 3 * 60 * 1000;
 
 let xrayVersion = '26.12.31';
 try {
-  const out = execFileSync(XRAY_BIN, ['version'], { encoding: 'utf8', timeout: 3000 });
+  const out = execFileSync(getXrayBin(), ['version'], { encoding: 'utf8', timeout: 3000 });
   const m = out.match(/Xray\s+([^\s(]+)/i);
   if (m) xrayVersion = m[1];
 } catch {}
@@ -81,6 +123,7 @@ function loadCustomNodes() {
 }
 
 function saveCustomNodes(nodes) {
+  ensureDir(DATA_DIR);
   fs.writeFileSync(CUSTOM_FILE, JSON.stringify({ version: 2, app: 'AeroGateVPN', customNodes: nodes }, null, 2), 'utf8');
   pingedPoolCache.clear();
 }
@@ -120,6 +163,7 @@ function saveSettings(next) {
     ...next
   };
   if (!isValidIpv4(merged.dnsServer)) merged.dnsServer = '1.1.1.1';
+  ensureDir(DATA_DIR);
   fs.writeFileSync(SETTINGS_FILE, JSON.stringify(merged, null, 2), 'utf8');
   return merged;
 }
@@ -480,6 +524,8 @@ async function raceWaveWithXray(wave, token) {
   const built = buildMultiProbeXrayConfig(wave, basePort);
   if (!built) return { steamWinner: null, fallbackWinner: null };
 
+  ensureDir(RUNTIME_DIR);
+  const xrayBin = getXrayBin();
   const cfgPath = path.join(RUNTIME_DIR, `probe-${token}-${Date.now()}.json`);
   fs.writeFileSync(cfgPath, JSON.stringify(built.config), 'utf8');
 
@@ -488,7 +534,7 @@ async function raceWaveWithXray(wave, token) {
     activeProbeProc = null;
   }
 
-  const proc = spawn(XRAY_BIN, ['run', '-c', cfgPath], { stdio: 'ignore', windowsHide: true });
+  const proc = spawn(xrayBin, ['run', '-c', cfgPath], { stdio: 'ignore', windowsHide: true });
   activeProbeProc = proc;
 
   try {
@@ -501,10 +547,11 @@ async function raceWaveWithXray(wave, token) {
       for (const n of wave) {
         const single = buildMultiProbeXrayConfig([n], basePort);
         if (!single) continue;
+        ensureDir(RUNTIME_DIR);
         const singlePath = path.join(RUNTIME_DIR, `chk-${token}-${validNodes.length}.json`);
         fs.writeFileSync(singlePath, JSON.stringify(single.config), 'utf8');
         try {
-          execFileSync(XRAY_BIN, ['run', '-test', '-c', singlePath], { stdio: 'ignore', timeout: 1200 });
+          execFileSync(xrayBin, ['run', '-test', '-c', singlePath], { stdio: 'ignore', timeout: 1200 });
           validNodes.push(n);
         } catch {}
         try { fs.unlinkSync(singlePath); } catch {}
@@ -513,8 +560,9 @@ async function raceWaveWithXray(wave, token) {
         return { steamWinner: null, fallbackWinner: null };
       }
       const rebuilt = buildMultiProbeXrayConfig(validNodes, basePort);
+      ensureDir(RUNTIME_DIR);
       fs.writeFileSync(cfgPath, JSON.stringify(rebuilt.config), 'utf8');
-      const proc2 = spawn(XRAY_BIN, ['run', '-c', cfgPath], { stdio: 'ignore', windowsHide: true });
+      const proc2 = spawn(xrayBin, ['run', '-c', cfgPath], { stdio: 'ignore', windowsHide: true });
       activeProbeProc = proc2;
       ready = await waitForPortOpen(rebuilt.mapping[0].port, 2000);
       if (!ready || token !== connectToken) {
@@ -600,10 +648,12 @@ async function startMainXrayTunnel(node) {
   });
   if (!cfg) throw new Error(`Failed to build Xray config for ${node.protocol}`);
 
+  ensureDir(RUNTIME_DIR);
+  const xrayBin = getXrayBin();
   const cfgPath = path.join(RUNTIME_DIR, 'active-config.json');
   fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2), 'utf8');
 
-  const proc = spawn(XRAY_BIN, ['run', '-c', cfgPath], { stdio: 'ignore', windowsHide: true });
+  const proc = spawn(xrayBin, ['run', '-c', cfgPath], { stdio: 'ignore', windowsHide: true });
   activeXrayProc = proc;
 
   proc.once('exit', () => {
@@ -831,6 +881,7 @@ function buildStatusPayload() {
     ok: true,
     helperVersion: '1.0.0',
     xrayVersion,
+    baseDir: __dirname,
     state: runtimeState.state,
     country: runtimeState.country,
     node: runtimeState.node,
