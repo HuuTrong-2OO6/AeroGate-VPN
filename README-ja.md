@@ -1,4 +1,4 @@
-[English](README.md) | [简体中文](README-zh.md) | [日本語](README-ja.md) | [Tiếng Việt](README-vi.md)
+[English](README.md) | [简体中文](README-zh.md) | [日本語](README-ja.md) | [Tiếng Việt](README-vi.md) | **[📱💻 アプリ一覧 (Windows & Android)](APPS.md)**
 
 # AeroGate VPN v1.0 (Xray-core グローバル版)
 
@@ -10,10 +10,10 @@
 - **検索バー + Ping 近い順ソート & Steam 疎通検証**：全29か国を約4秒でスキャンし、QUIC `UDP/443` 自動ブロックで Steam や海外決済ポータルへ安定接続。
 - **7言語対応 UI**：English（デフォルト）、中文 (简体)、日本語、한국어、Tiếng Việt、Українська、Português (BR)。
 
-### ダウンロード
-[GitHub Releases](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases) から取得してください：
-1. **Windows PC**：**`AeroGate-VPNSetup.exe`** を実行してインストール（ポータブル版は `AeroGateVPN-Extension-Windows.zip`、手順は [`1-Extension-PC/READSETUP.md`](1-Extension-PC/READSETUP.md)）。
-2. **Android**：**`AeroGateVPN-Android.apk`** を直接インストール。
+### ダイレクトダウンロード（v1.0.0 正式版 — 詳細は [`APPS.md`](APPS.md)）
+1. **Android 単体アプリ**：[**⬇️ `AeroGateVPN-Android.apk` をダウンロード**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/download/v1.0.0/AeroGateVPN-Android.apk)（手順：[`2-Android-APK/READSETUP-ANDROID.md`](2-Android-APK/READSETUP-ANDROID.md)）。
+2. **Windows PC インストーラー**：[**⬇️ `AeroGate-VPNSetup.exe` をダウンロード**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/download/v1.0.0/AeroGate-VPNSetup.exe)（ポータブル版は [`AeroGateVPN-Extension-Windows.zip`](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/download/v1.0.0/AeroGateVPN-Extension-Windows.zip)、手順は [`1-Extension-PC/READSETUP.md`](1-Extension-PC/READSETUP.md)）。
+3. すべてのリリース：[GitHub Releases](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases)。
 
 ### ライセンス・利用規約
 **[MIT License](LICENSE)** の下で公開されています。**[利用規約・プライバシーポリシー](TERMS_AND_PRIVACY.md)** および **[サードパーティライセンス](THIRD_PARTY_LICENSES.md)** をご確認ください。

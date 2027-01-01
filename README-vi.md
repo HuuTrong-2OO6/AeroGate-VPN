@@ -1,4 +1,4 @@
-[English](README.md) | [简体中文](README-zh.md) | [日本語](README-ja.md) | [Tiếng Việt](README-vi.md)
+[English](README.md) | [简体中文](README-zh.md) | [日本語](README-ja.md) | [Tiếng Việt](README-vi.md) | **[📱💻 Tải App (Windows & Android)](APPS.md)**
 
 # AeroGate VPN v1.0 (Bộ ứng dụng Xray-core Toàn Cầu)
 
@@ -10,10 +10,10 @@
 - **Tìm kiếm nhanh + Sắp xếp ping gần → xa + Xác thực Steam**: Quét đủ 29 nước trong ~4 giây, tự chặn QUIC `UDP/443`, truy cập mượt Steam và các cổng nạp quốc tế (như Endfield JP).
 - **7 ngôn ngữ giao diện**: English (mặc định), 中文 (简体), 日本語, 한국어, Tiếng Việt, Українська, Português (BR).
 
-### Tải xuống
-Tải trực tiếp tại [GitHub Releases](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases):
-1. **Windows PC**: tải **`AeroGate-VPNSetup.exe`** để cài đặt tự động (hoặc bản nén `AeroGateVPN-Extension-Windows.zip`, xem [`1-Extension-PC/READSETUP.md`](1-Extension-PC/READSETUP.md)).
-2. **Android**: tải **`AeroGateVPN-Android.apk`** và cài trực tiếp trên Android 10+.
+### Tải xuống trực tiếp (bản chính thức v1.0.0 — xem chi tiết tại [`APPS.md`](APPS.md))
+1. **App Android độc lập:** [**⬇️ Tải `AeroGateVPN-Android.apk`**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/download/v1.0.0/AeroGateVPN-Android.apk) — cài trực tiếp trên Android 10+, không cần PC (xem [`2-Android-APK/READSETUP-ANDROID.md`](2-Android-APK/READSETUP-ANDROID.md)).
+2. **Bộ cài Windows PC:** [**⬇️ Tải `AeroGate-VPNSetup.exe`**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/download/v1.0.0/AeroGate-VPNSetup.exe) — cài đặt tự động có DNS + Service chạy nền (hoặc bản nén [`AeroGateVPN-Extension-Windows.zip`](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/download/v1.0.0/AeroGateVPN-Extension-Windows.zip), xem [`1-Extension-PC/READSETUP.md`](1-Extension-PC/READSETUP.md)).
+3. Trang tất cả phiên bản: [GitHub Releases](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases).
 
 ### Giấy phép & Điều khoản
 Phát hành theo **[Giấy phép MIT](LICENSE)** — xem thêm **[Điều khoản sử dụng & Chính sách quyền riêng tư](TERMS_AND_PRIVACY.md)** và **[Giấy phép bên thứ ba](THIRD_PARTY_LICENSES.md)**.

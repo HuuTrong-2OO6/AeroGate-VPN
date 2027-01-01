@@ -1,4 +1,4 @@
-[English](README.md) | [简体中文](README-zh.md) | [日本語](README-ja.md) | [Tiếng Việt](README-vi.md)
+[English](README.md) | [简体中文](README-zh.md) | [日本語](README-ja.md) | [Tiếng Việt](README-vi.md) | **[📱💻 Download Apps (Windows & Android)](APPS.md)**
 
 # AeroGate VPN v1.0 (Xray-core Global Suite)
 
@@ -8,6 +8,11 @@
 [![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Chrome%20%7C%20Edge%20%7C%20Android-818cf8.svg)](#choose-your-edition)
 
 Open-source **Xray-core v26.12.31** VPN supporting **VLESS / REALITY / Trojan / VMess / Shadowsocks / SOCKS5 / HTTP** across **29 popular countries on all 6 continents** (including Vietnam 🇻🇳), with instant country search and live multi-source node pools.
+
+> **📱💻 Ready-to-Install Apps Included!** See **[`APPS.md`](APPS.md)** or download directly below:
+> - **Android App (Standalone APK):** [**⬇️ `AeroGateVPN-Android.apk`**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/download/v1.0.0/AeroGateVPN-Android.apk) *(guide: [`2-Android-APK/READSETUP-ANDROID.md`](2-Android-APK/READSETUP-ANDROID.md))*
+> - **Windows App Installer (GUI Wizard):** [**⬇️ `AeroGate-VPNSetup.exe`**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/download/v1.0.0/AeroGate-VPNSetup.exe) *(Custom DNS + Background Service + Extension)*
+> - **Windows Portable Extension ZIP:** [**⬇️ `AeroGateVPN-Extension-Windows.zip`**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/download/v1.0.0/AeroGateVPN-Extension-Windows.zip) *(guide: [`1-Extension-PC/READSETUP.md`](1-Extension-PC/READSETUP.md))*
 
 ### Key Highlights
 - **Windows GUI Installer (`AeroGate-VPNSetup.exe`)**: One-click Setup Wizard with **MIT License & Terms acceptance**, **Custom DNS** (`1.1.1.1`, `8.8.8.8`, `AdGuard 94.140.14.14`, `Quad9 9.9.9.9`, or Custom IP), **Windows Background Service** (auto-start on logon), and optional **Windows System Proxy** (routes Steam Desktop, game launchers, Discord, Chrome & Edge).

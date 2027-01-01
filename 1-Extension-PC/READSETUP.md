@@ -1,6 +1,8 @@
 # AeroGate VPN — Chrome & Edge Extension Setup Guide (`READSETUP`)
 
 > **Edition 1 (Windows PC Extension — v1.0.0)** — Powered by **Xray-core v26.12.31** (`VLESS / REALITY / Trojan / VMess / Shadowsocks`) for **29 countries across all 6 continents** (including Vietnam 🇻🇳) with **instant search**, **near-to-far ping sorting**, **Steam & regional top-up compatibility**, and **7 UI languages** (**English** default, 中文, 日本語, 한국어, Tiếng Việt, Українська, Português).
+>
+> **Prefer a 1-click installer or Android app?** Download [**`AeroGate-VPNSetup.exe`**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/download/v1.0.0/AeroGate-VPNSetup.exe) (Windows) or [**`AeroGateVPN-Android.apk`**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/download/v1.0.0/AeroGateVPN-Android.apk) (Android) — see **[`APPS.md`](../APPS.md)**.
 
 ---
 
