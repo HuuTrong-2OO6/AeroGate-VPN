@@ -22,6 +22,15 @@ namespace AeroGateDesktop
         [DllImport("user32.dll")]
         private static extern bool SetProcessDPIAware();
 
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern uint RegisterWindowMessage(string lpString);
+
+        [DllImport("user32.dll")]
+        private static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
+
+        private static readonly IntPtr HWND_BROADCAST = new IntPtr(0xFFFF);
+        internal static readonly int ShowWindowMessageId = (int)RegisterWindowMessage("AeroGateVPN_BringToFront_v1");
+
         [STAThread]
         private static int Main(string[] args)
         {
@@ -30,6 +39,13 @@ namespace AeroGateDesktop
             if (args.Length > 0 && args[0].Equals("--selftest", StringComparison.OrdinalIgnoreCase))
             {
                 return RunSelfTest();
+            }
+
+            if (args.Length > 0 && args[0].Equals("--register", StringComparison.OrdinalIgnoreCase))
+            {
+                WindowsNetwork.EnsureStartMenuRegistered(Application.ExecutablePath);
+                Console.WriteLine("START_MENU_REGISTERED_OK");
+                return 0;
             }
 
             if (args.Length >= 2 && args[0].Equals("--screenshot", StringComparison.OrdinalIgnoreCase))
@@ -44,9 +60,12 @@ namespace AeroGateDesktop
             {
                 if (!createdNew)
                 {
-                    MessageBox.Show("AeroGate VPN is already running (check your System Tray).", "AeroGate VPN", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    PostMessage(HWND_BROADCAST, (uint)ShowWindowMessageId, IntPtr.Zero, IntPtr.Zero);
                     return 0;
                 }
+
+                // Register Start Menu shortcut & App Paths so Windows Search ("aero" / "AeroGate") finds the app with its icon
+                WindowsNetwork.EnsureStartMenuRegistered(Application.ExecutablePath);
 
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);

@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
 using System.Text;
@@ -23,6 +25,9 @@ namespace AeroGateDesktop
 
         [DllImport("wininet.dll", SetLastError = true)]
         private static extern bool InternetSetOption(IntPtr hInternet, int dwOption, IntPtr lpBuffer, int dwBufferLength);
+
+        [DllImport("shell32.dll")]
+        private static extern void SHChangeNotify(uint wEventId, uint uFlags, IntPtr dwItem1, IntPtr dwItem2);
 
         private const int INTERNET_OPTION_SETTINGS_CHANGED = 39;
         private const int INTERNET_OPTION_REFRESH = 37;
@@ -128,6 +133,137 @@ namespace AeroGateDesktop
                 }
             }
             catch { }
+        }
+
+        // -------------------- Windows Start Menu Search & Shortcut Registration --------------------
+
+        public static void EnsureStartMenuRegistered(string exePath)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(exePath) || !File.Exists(exePath)) return;
+                string fullExe = Path.GetFullPath(exePath);
+                string exeDir = Path.GetDirectoryName(fullExe) ?? "";
+                bool changed = false;
+
+                // 1. Create or update Start Menu shortcut so Windows Search ("aero" / "AeroGate") finds the app with its icon
+                string programsDir = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
+                if (!string.IsNullOrEmpty(programsDir))
+                {
+                    Directory.CreateDirectory(programsDir);
+                    string startLnk = Path.Combine(programsDir, "AeroGate VPN.lnk");
+                    if (WriteShortcutIfNeeded(startLnk, fullExe, exeDir, "AeroGate VPN — Standalone PC VPN & DNS Manager"))
+                        changed = true;
+                }
+
+                // 2. Repair any legacy Desktop shortcut pointing to an old .bat or deleted path (e.g. OneDrive Desktop)
+                var desktopDirs = new List<string>();
+                string specialDesktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+                if (!string.IsNullOrEmpty(specialDesktop)) desktopDirs.Add(specialDesktop);
+                string profileDesktop = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Desktop");
+                if (!string.IsNullOrEmpty(profileDesktop) && !desktopDirs.Any(d => d.Equals(profileDesktop, StringComparison.OrdinalIgnoreCase)))
+                    desktopDirs.Add(profileDesktop);
+
+                foreach (string dDir in desktopDirs)
+                {
+                    string deskLnk = Path.Combine(dDir, "AeroGate VPN.lnk");
+                    if (!File.Exists(deskLnk)) continue;
+                    string curTarget = ReadShortcutTarget(deskLnk);
+                    bool isLegacyBat = curTarget.EndsWith(".bat", StringComparison.OrdinalIgnoreCase);
+                    bool isBroken = string.IsNullOrWhiteSpace(curTarget) || !File.Exists(curTarget);
+                    if (isLegacyBat || isBroken)
+                    {
+                        if (WriteShortcutIfNeeded(deskLnk, fullExe, exeDir, "AeroGate VPN — Standalone PC VPN & DNS Manager"))
+                            changed = true;
+                    }
+                }
+
+                // 3. Register HKCU App Paths so Windows Run / Search indexes AeroGateVPN-PC.exe immediately
+                try
+                {
+                    using (var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\App Paths\AeroGateVPN-PC.exe"))
+                    {
+                        if (key != null)
+                        {
+                            key.SetValue("", fullExe, RegistryValueKind.String);
+                            key.SetValue("Path", exeDir, RegistryValueKind.String);
+                        }
+                    }
+                }
+                catch { }
+
+                // 4. Keep Windows Startup path synced if Auto-Start is enabled and user moved the exe
+                if (GetAutoStartEnabled())
+                {
+                    SetAutoStartEnabled(true, fullExe);
+                }
+
+                if (changed)
+                {
+                    try { SHChangeNotify(0x08000000u, 0x0000u, IntPtr.Zero, IntPtr.Zero); } catch { }
+                }
+            }
+            catch { }
+        }
+
+        private static string ReadShortcutTarget(string lnkPath)
+        {
+            object shell = null;
+            object sc = null;
+            try
+            {
+                Type shellType = Type.GetTypeFromProgID("WScript.Shell");
+                if (shellType == null) return "";
+                shell = Activator.CreateInstance(shellType);
+                sc = shellType.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, new object[] { lnkPath });
+                if (sc == null) return "";
+                object tgt = sc.GetType().InvokeMember("TargetPath", BindingFlags.GetProperty, null, sc, null);
+                return tgt != null ? tgt.ToString() : "";
+            }
+            catch { return ""; }
+            finally
+            {
+                if (sc != null) try { Marshal.FinalReleaseComObject(sc); } catch { }
+                if (shell != null) try { Marshal.FinalReleaseComObject(shell); } catch { }
+            }
+        }
+
+        private static bool WriteShortcutIfNeeded(string lnkPath, string targetExe, string workDir, string description)
+        {
+            object shell = null;
+            object sc = null;
+            try
+            {
+                string desiredIcon = targetExe + ",0";
+                Type shellType = Type.GetTypeFromProgID("WScript.Shell");
+                if (shellType == null) return false;
+                shell = Activator.CreateInstance(shellType);
+                sc = shellType.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, new object[] { lnkPath });
+                if (sc == null) return false;
+
+                Type scType = sc.GetType();
+                string curTarget = (scType.InvokeMember("TargetPath", BindingFlags.GetProperty, null, sc, null) ?? "").ToString();
+                string curIcon = (scType.InvokeMember("IconLocation", BindingFlags.GetProperty, null, sc, null) ?? "").ToString();
+                if (File.Exists(lnkPath)
+                    && curTarget.Equals(targetExe, StringComparison.OrdinalIgnoreCase)
+                    && curIcon.Equals(desiredIcon, StringComparison.OrdinalIgnoreCase))
+                {
+                    return false;
+                }
+
+                scType.InvokeMember("TargetPath", BindingFlags.SetProperty, null, sc, new object[] { targetExe });
+                scType.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, sc, new object[] { workDir });
+                scType.InvokeMember("IconLocation", BindingFlags.SetProperty, null, sc, new object[] { desiredIcon });
+                scType.InvokeMember("Description", BindingFlags.SetProperty, null, sc, new object[] { description });
+                scType.InvokeMember("Save", BindingFlags.InvokeMethod, null, sc, null);
+                return true;
+            }
+            catch { return false; }
+            finally
+            {
+                if (sc != null) try { Marshal.FinalReleaseComObject(sc); } catch { }
+                if (shell != null) try { Marshal.FinalReleaseComObject(shell); } catch { }
+            }
         }
 
         // -------------------- Active Windows Network Adapters & DNS --------------------

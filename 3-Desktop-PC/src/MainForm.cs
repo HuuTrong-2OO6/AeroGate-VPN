@@ -211,6 +211,19 @@ namespace AeroGateDesktop
             SwitchTab(tabIndex);
         }
 
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == Program.ShowWindowMessageId && Program.ShowWindowMessageId != 0)
+            {
+                Show();
+                if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+                BringToFront();
+                Activate();
+                return;
+            }
+            base.WndProc(ref m);
+        }
+
         private void OnFormShown(object sender, EventArgs e)
         {
             if (_startMinimized) Hide();
