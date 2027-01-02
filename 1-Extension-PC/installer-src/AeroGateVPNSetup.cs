@@ -119,7 +119,7 @@ namespace AeroGateSetup
             };
             var lblSub = new Label
             {
-                Text = "Xray-core v26.12.31 · 29 Countries (6 Continents) · Custom DNS & Service",
+                Text = "Xray-core v26.12.31 · 66 Verified Countries (6 Continents) · Custom DNS & Service",
                 Font = new Font("Segoe UI", 9f),
                 ForeColor = AccentColor,
                 AutoSize = true,

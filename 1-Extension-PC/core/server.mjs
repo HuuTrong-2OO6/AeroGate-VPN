@@ -68,9 +68,11 @@ function getXrayBin() {
 const API_PORT = 17890;
 const SOCKS_PORT = 10808;
 const HTTP_PORT = 10809;
-const SOLISPIRIT_BASE = 'https://raw.githubusercontent.com/SoliSpirit/v2ray-configs/main/Countries';
-const RADIKAL_BASE = 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/Countries';
+const F0RC3_COUNTRY_BASE = 'https://raw.githubusercontent.com/F0rc3Run/F0rc3Run/main/splitted-by-country';
 const F0RC3RUN_URL = 'https://raw.githubusercontent.com/F0rc3Run/F0rc3Run/main/Best-Results/proxies.txt';
+const RADIKAL_BASE = 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/Countries';
+const SOLISPIRIT_BASE = 'https://raw.githubusercontent.com/SoliSpirit/v2ray-configs/main/Countries';
+const TESTED_URL = 'https://raw.githubusercontent.com/MohammadBahemmat/V2ray-Collector/main/Tested.txt';
 const BARRYFAR_URL = 'https://raw.githubusercontent.com/barry-far/V2ray-config/main/All_Configs_Sub.txt';
 const STEAM_PROBE_URL = 'https://store.steampowered.com/favicon.ico';
 const FALLBACK_PROBE_URL = 'https://www.gstatic.com/generate_204';
@@ -295,41 +297,37 @@ function selectDiverseSample(pool, maxCount) {
 }
 
 function countryKeywords(code) {
-  const map = {
-    VN: ['🇻🇳', 'Vietnam', 'Viet Nam', 'Hanoi', 'Saigon', 'Ho Chi Minh', '-VN', '_VN', ' VN'],
-    JP: ['🇯🇵', 'Japan', 'Tokyo', 'Osaka', '-JP', '_JP', ' JP'],
-    SG: ['🇸🇬', 'Singapore', '-SG', '_SG', ' SG'],
-    HK: ['🇭🇰', 'Hong Kong', 'HongKong', '-HK', '_HK', ' HK'],
-    KR: ['🇰🇷', 'Korea', 'Seoul', '-KR', '_KR', ' KR'],
-    TW: ['🇹🇼', 'Taiwan', 'Taipei', '-TW', '_TW', ' TW'],
-    IN: ['🇮🇳', 'India', 'Mumbai', 'Bangalore', '-IN', '_IN', ' IN'],
-    TH: ['🇹🇭', 'Thailand', 'Bangkok', '-TH', '_TH', ' TH'],
-    AE: ['🇦🇪', 'UAE', 'Dubai', 'Emirates', '-AE', '_AE', ' AE'],
-    UA: ['🇺🇦', 'Ukraine', 'Kyiv', '-UA', '_UA', ' UA'],
-    DE: ['🇩🇪', 'Germany', 'Frankfurt', 'Berlin', '-DE', '_DE', ' DE'],
-    GB: ['🇬🇧', 'United Kingdom', 'London', '-UK', '-GB', ' UK', ' GB'],
-    NL: ['🇳🇱', 'Netherlands', 'Amsterdam', '-NL', '_NL', ' NL'],
-    FR: ['🇫🇷', 'France', 'Paris', '-FR', '_FR', ' FR'],
-    CH: ['🇨🇭', 'Switzerland', 'Zurich', '-CH', '_CH', ' CH'],
-    TR: ['🇹🇷', 'Turkey', 'Türkiye', 'Istanbul', '-TR', '_TR', ' TR'],
-    PL: ['🇵🇱', 'Poland', 'Warsaw', '-PL', '_PL', ' PL'],
-    US: ['🇺🇸', 'United States', 'USA', 'Los Angeles', 'New York', '-US', '_US', ' US'],
-    CA: ['🇨🇦', 'Canada', 'Toronto', 'Montreal', '-CA', '_CA', ' CA'],
-    MX: ['🇲🇽', 'Mexico', '-MX', '_MX', ' MX'],
-    BR: ['🇧🇷', 'Brazil', 'Sao Paulo', 'São Paulo', '-BR', '_BR', ' BR'],
-    AR: ['🇦🇷', 'Argentina', 'Buenos Aires', '-AR', '_AR', ' AR'],
-    CO: ['🇨🇴', 'Colombia', 'Bogota', '-CO', '_CO', ' CO'],
-    ZA: ['🇿🇦', 'South Africa', 'Johannesburg', '-ZA', '_ZA', ' ZA'],
-    EG: ['🇪🇬', 'Egypt', 'Cairo', '-EG', '_EG', ' EG'],
-    NG: ['🇳🇬', 'Nigeria', 'Lagos', '-NG', '_NG', ' NG'],
-    AU: ['🇦🇺', 'Australia', 'Sydney', 'Melbourne', '-AU', '_AU', ' AU'],
-    NZ: ['🇳🇿', 'New Zealand', 'Auckland', '-NZ', '_NZ', ' NZ'],
-    ID: ['🇮🇩', 'Indonesia', 'Jakarta', '-ID', '_ID', ' ID']
+  const c = COUNTRY_MAP[code];
+  const kws = [];
+  if (c) {
+    if (c.flag) kws.push(c.flag);
+    if (c.nameEn) kws.push(c.nameEn);
+    if (c.cityHint) {
+      for (const part of c.cityHint.split('/')) {
+        const trimmed = part.trim();
+        if (trimmed.length >= 3) kws.push(trimmed);
+      }
+    }
+  }
+  kws.push(`-${code}`, `_${code}`, ` ${code}`);
+  const extras = {
+    VN: ['Viet Nam', 'Saigon', 'Ho Chi Minh'],
+    GB: ['UK', '-UK', ' UK', 'Britain'],
+    US: ['USA', 'America', 'Los Angeles', 'Dallas', 'Seattle'],
+    TR: ['Türkiye'],
+    HK: ['HongKong'],
+    KR: ['Korea'],
+    AE: ['Emirates'],
+    BR: ['Sao Paulo'],
+    RU: ['Moscow', 'Saint Petersburg'],
+    CZ: ['Czech Republic']
   };
-  return map[code] || [code];
+  if (extras[code]) kws.push(...extras[code]);
+  return kws;
 }
 
 let f0rc3RunCache = null;
+let testedCache = null;
 
 async function getF0rc3RunLines() {
   const now = Date.now();
@@ -340,6 +338,18 @@ async function getF0rc3RunLines() {
   if (!text) return [];
   const lines = decodeSubscriptionLines(text);
   f0rc3RunCache = { fetchedAt: now, lines };
+  return lines;
+}
+
+async function getTestedLines() {
+  const now = Date.now();
+  if (testedCache && now - testedCache.fetchedAt < RAW_CACHE_TTL_MS) {
+    return testedCache.lines;
+  }
+  const text = await fetchText(TESTED_URL, 8500);
+  if (!text) return [];
+  const lines = decodeSubscriptionLines(text);
+  testedCache = { fetchedAt: now, lines };
   return lines;
 }
 
@@ -366,19 +376,21 @@ async function getRawNodesForCountry(countryCode, forceRefresh = false) {
   const country = COUNTRY_MAP[countryCode];
   if (!country) return custom;
 
-  const radikalFile = country.soliSpiritFile === 'T%C3%BCrkiye.txt' ? 'Turkey.txt' : country.soliSpiritFile;
+  const f0rc3File = country.f0rc3File || country.soliSpiritFile;
+  const radikalFile = country.radikalFile || (country.soliSpiritFile === 'T%C3%BCrkiye.txt' ? 'Turkey.txt' : country.soliSpiritFile);
   const fetched = [];
 
-  // Pull SoliSpirit + 0xRadikal + F0rc3Run curated best-results in parallel for maximum country accuracy
+  // Pull 3 per-country auto-updating repos + F0rc3Run curated best-results in parallel (multi-year resilience)
   const kws = countryKeywords(countryCode);
-  const [soliText, radikalText, f0rc3Lines] = await Promise.all([
-    fetchText(`${SOLISPIRIT_BASE}/${country.soliSpiritFile}`, 7500),
-    fetchText(`${RADIKAL_BASE}/${radikalFile}`, 7500),
+  const [f0rc3CountryText, radikalText, soliText, f0rc3BestLines] = await Promise.all([
+    fetchText(`${F0RC3_COUNTRY_BASE}/${f0rc3File}`, 7000),
+    fetchText(`${RADIKAL_BASE}/${radikalFile}`, 7000),
+    fetchText(`${SOLISPIRIT_BASE}/${country.soliSpiritFile}`, 7000),
     getF0rc3RunLines()
   ]);
 
-  // Add curated F0rc3Run country-matched nodes first (high real-geo hit rate)
-  for (const line of f0rc3Lines) {
+  // 1. Curated F0rc3Run Best-Results matched by country (highest real-geo hit rate)
+  for (const line of f0rc3BestLines) {
     const hash = line.includes('#') ? line.slice(line.indexOf('#') + 1) : '';
     if (!hash) continue;
     let decodedHash = hash;
@@ -391,7 +403,8 @@ async function getRawNodesForCountry(countryCode, forceRefresh = false) {
     }
   }
 
-  for (const [srcName, text] of [['SoliSpirit', soliText], ['0xRadikal', radikalText]]) {
+  // 2. Per-country auto-updating lists (F0rc3Run + 0xRadikal + SoliSpirit)
+  for (const [srcName, text] of [['F0rc3Run', f0rc3CountryText], ['0xRadikal', radikalText], ['SoliSpirit', soliText]]) {
     if (!text) continue;
     for (const line of decodeSubscriptionLines(text)) {
       const node = parseShareUri(line, countryCode, srcName, false);
@@ -402,22 +415,26 @@ async function getRawNodesForCountry(countryCode, forceRefresh = false) {
     }
   }
 
-  // Count distinct /24 subnets so a single mislabeled spam subnet does not block fallback fetch
-  const uniqueSubnets = new Set(fetched.map((n) => subnet24Key(n.host))).size;
+  // 3. Fallback global pre-tested pools (MohammadBahemmat/Tested.txt + barry-far) if distinct /24 subnets < 12
+  let uniqueSubnets = new Set(fetched.map((n) => subnet24Key(n.host))).size;
   if (uniqueSubnets < 12) {
-    const barryLines = await getBarryFarLines();
-    for (const line of barryLines) {
-      const hash = line.includes('#') ? line.slice(line.indexOf('#') + 1) : '';
-      if (!hash) continue;
-      let decodedHash = hash;
-      try { decodedHash = decodeURIComponent(hash); } catch {}
-      if (kws.some((k) => decodedHash.toLowerCase().includes(k.toLowerCase()))) {
-        const node = parseShareUri(line, countryCode, 'BarryFar', false);
-        if (node && buildOutboundObject(node)) {
-          fetched.push(node);
-          if (fetched.length >= 220) break;
+    const [testedLines, barryLines] = await Promise.all([getTestedLines(), getBarryFarLines()]);
+    for (const [srcName, lines] of [['TestedPool', testedLines], ['BarryFar', barryLines]]) {
+      for (const line of lines) {
+        const hash = line.includes('#') ? line.slice(line.indexOf('#') + 1) : '';
+        if (!hash) continue;
+        let decodedHash = hash;
+        try { decodedHash = decodeURIComponent(hash); } catch {}
+        if (kws.some((k) => decodedHash.toLowerCase().includes(k.toLowerCase()))) {
+          const node = parseShareUri(line, countryCode, srcName, false);
+          if (node && buildOutboundObject(node)) {
+            fetched.push(node);
+            if (fetched.length >= 240) break;
+          }
         }
       }
+      uniqueSubnets = new Set(fetched.map((n) => subnet24Key(n.host))).size;
+      if (uniqueSubnets >= 15) break;
     }
   }
 
@@ -450,17 +467,17 @@ async function measureAllCountriesPing(forceRefresh = false) {
   }
   runtimeState.scanningPings = true;
   try {
-    // Bounded concurrency across 28 countries (8 countries x 12 TCP samples -> ~2.5s global sweep)
-    await mapWithConcurrency(SUPPORTED_COUNTRIES, 8, async (c) => {
+    // Bounded concurrency across 66 countries (12 countries x 8 TCP samples -> ~3.5s global sweep)
+    await mapWithConcurrency(SUPPORTED_COUNTRIES, 12, async (c) => {
       const pool = await getRawNodesForCountry(c.code, forceRefresh);
       if (pool.length === 0) {
         runtimeState.countryPings[c.code] = { countryCode: c.code, bestPingMs: null, aliveCount: 0, totalCount: 0 };
         return;
       }
-      const sample = selectDiverseSample(pool, 12);
-      const measured = await mapWithConcurrency(sample, 12, async (n) => ({
+      const sample = selectDiverseSample(pool, 8);
+      const measured = await mapWithConcurrency(sample, 8, async (n) => ({
         ...n,
-        latencyMs: await measureTcpLatency(n.host, n.port, 950)
+        latencyMs: await measureTcpLatency(n.host, n.port, 900)
       }));
       const alive = measured.filter((n) => n.latencyMs < 9000).sort((a, b) => a.latencyMs - b.latencyMs);
       if (alive.length > 0) {

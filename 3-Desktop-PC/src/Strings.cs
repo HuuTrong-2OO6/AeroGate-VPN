@@ -112,7 +112,8 @@ namespace AeroGateDesktop
             string n;
             if (t.Countries != null && t.Countries.TryGetValue(code, out n)) return n;
             CountryInfo c;
-            if (Catalog.CountryMap.TryGetValue(code, out c)) return c.NameEn;
+            if (Catalog.CountryMap.TryGetValue(code, out c))
+                return string.Equals(lang, "vi", StringComparison.OrdinalIgnoreCase) ? c.NameVi : c.NameEn;
             return code;
         }
 
@@ -130,7 +131,7 @@ namespace AeroGateDesktop
 
             var en = new UiText
             {
-                TabVpn = "VPN (29 Countries)",
+                TabVpn = "VPN (66 Countries)",
                 TabDns = "DNS Changer",
                 BtnAddConfig = "+ Config",
                 BtnSettings = "Settings",
@@ -141,7 +142,7 @@ namespace AeroGateDesktop
                 BtnSwitchNode = "Switch Node",
                 BtnCheckIp = "Check IP",
                 BtnCheckingIp = "Checking...",
-                CountriesTitle = "29 Countries (Near -> Far)",
+                CountriesTitle = "66 Countries (Near -> Far)",
                 SearchPlaceholder = "Search country, city, or code (e.g. Vietnam, UA, JP)...",
                 NoSearchMatch = "No matching countries found.",
                 BtnPing = "Ping",
@@ -206,7 +207,7 @@ namespace AeroGateDesktop
 
             var vi = new UiText
             {
-                TabVpn = "VPN (29 Qu\u1ED1c gia)",
+                TabVpn = "VPN (66 Qu\u1ED1c gia)",
                 TabDns = "\u0110\u1ED5i DNS PC",
                 BtnAddConfig = "+ Config",
                 BtnSettings = "C\u00E0i \u0111\u1EB7t",
@@ -217,7 +218,7 @@ namespace AeroGateDesktop
                 BtnSwitchNode = "\u0110\u1ED5i node kh\u00E1c",
                 BtnCheckIp = "Ki\u1EC3m tra IP",
                 BtnCheckingIp = "\u0110ang ki\u1EC3m tra...",
-                CountriesTitle = "29 Qu\u1ED1c gia (Ping g\u1EA7n -> xa)",
+                CountriesTitle = "66 Qu\u1ED1c gia (Ping g\u1EA7n -> xa)",
                 SearchPlaceholder = "T\u00ECm t\u00EAn n\u01B0\u1EDBc, th\u00E0nh ph\u1ED1, m\u00E3 (VD: viet, UA, JP)...",
                 NoSearchMatch = "Kh\u00F4ng t\u00ECm th\u1EA5y qu\u1ED1c gia ph\u00F9 h\u1EE3p.",
                 BtnPing = "\u0110o ping",
@@ -280,9 +281,9 @@ namespace AeroGateDesktop
             };
             dict["vi"] = vi;
 
-            dict["zh"] = CloneWith(en, "VPN (29 \u56FD\u5BB6)", "DNS \u5207\u6362", "+ \u914D\u7F6E", "\u8BBE\u7F6E",
+            dict["zh"] = CloneWith(en, "VPN (66 \u56FD\u5BB6)", "DNS \u5207\u6362", "+ \u914D\u7F6E", "\u8BBE\u7F6E",
                 "\u5C31\u7EEA", "\u6B63\u5728\u8FDE\u63A5", "\u5DF2\u8FDE\u63A5",
-                "29 \u4E2A\u56FD\u5BB6/\u5730\u533A (\u7531\u8FD1\u5230\u8FDC)", "\u641C\u7D22\u56FD\u5BB6\u3001\u57CE\u5E02\u6216\u4EE3\u7801 (\u5982 \u8D8A\u5357, UA, JP)...",
+                "66 \u4E2A\u56FD\u5BB6/\u5730\u533A (\u7531\u8FD1\u5230\u8FDC)", "\u641C\u7D22\u56FD\u5BB6\u3001\u57CE\u5E02\u6216\u4EE3\u7801 (\u5982 \u8D8A\u5357, UA, JP)...",
                 "\u6D4B\u901F", "\u5207\u6362\u8282\u70B9", "\u68C0\u6D4B IP",
                 new Dictionary<string, string> { { "ALL", "\u5168\u90E8" }, { "AS", "\u4E9A\u6D32" }, { "EU", "\u6B27\u6D32" }, { "NA", "\u5317\u7F8E" }, { "SA", "\u5357\u7F8E" }, { "AF", "\u975E\u6D32" }, { "OC", "\u5927\u6D0B\u6D32" } },
                 new Dictionary<string, string> {
@@ -296,9 +297,9 @@ namespace AeroGateDesktop
                     { "AU", "\u6FB3\u5927\u5229\u4E9A" }, { "NZ", "\u65B0\u897F\u5170" }, { "ID", "\u5370\u5EA6\u5C3C\u897F\u4E9A" }
                 });
 
-            dict["ja"] = CloneWith(en, "VPN (29\u304B\u56FD)", "DNS \u5207\u66FF", "+ \u8FFD\u52A0", "\u8A2D\u5B9A",
+            dict["ja"] = CloneWith(en, "VPN (66\u304B\u56FD)", "DNS \u5207\u66FF", "+ \u8FFD\u52A0", "\u8A2D\u5B9A",
                 "\u5F85\u6A5F\u4E2D", "\u63A5\u7D9A\u4E2D", "\u63A5\u7D9A\u6E08\u307F",
-                "29\u304B\u56FD (Ping \u8FD1\u3044\u9806)", "\u56FD\u540D\u30FB\u90FD\u5E02\u30FB\u30B3\u30FC\u30C9\u3067\u691C\u7D22 (\u4F8B: \u30D9\u30C8\u30CA\u30E0, UA, JP)...",
+                "66\u304B\u56FD (Ping \u8FD1\u3044\u9806)", "\u56FD\u540D\u30FB\u90FD\u5E02\u30FB\u30B3\u30FC\u30C9\u3067\u691C\u7D22 (\u4F8B: \u30D9\u30C8\u30CA\u30E0, UA, JP)...",
                 "\u518D\u8A08\u6E2C", "\u30CE\u30FC\u30C9\u5207\u66FF", "IP\u78BA\u8A8D",
                 new Dictionary<string, string> { { "ALL", "\u3059\u3079\u3066" }, { "AS", "\u30A2\u30B8\u30A2" }, { "EU", "\u6B27\u5DDE" }, { "NA", "\u5317\u7C73" }, { "SA", "\u5357\u7C73" }, { "AF", "\u30A2\u30D5\u30EA\u30AB" }, { "OC", "\u30AA\u30BB\u30A2\u30CB\u30A2" } },
                 new Dictionary<string, string> {
@@ -312,9 +313,9 @@ namespace AeroGateDesktop
                     { "AU", "\u30AA\u30FC\u30B9\u30C8\u30E9\u30EA\u30A2" }, { "NZ", "\u30CB\u30E5\u30FC\u30B8\u30FC\u30E9\u30F3\u30C9" }, { "ID", "\u30A4\u30F3\u30C9\u30CD\u30B7\u30A2" }
                 });
 
-            dict["ko"] = CloneWith(en, "VPN (29\uAC1C \uAD6D\uAC00)", "DNS \uBCC0\uACBD", "+ \uCD94\uAC00", "\uC124\uC815",
+            dict["ko"] = CloneWith(en, "VPN (66\uAC1C \uAD6D\uAC00)", "DNS \uBCC0\uACBD", "+ \uCD94\uAC00", "\uC124\uC815",
                 "\uC900\uBE44\uB428", "\uC5F0\uACB0 \uC911", "\uC5F0\uACB0\uB428",
-                "29\uAC1C \uAD6D\uAC00 (\uD551 \uAC00\uAE4C\uC6B4 \uC21C)", "\uAD6D\uAC00, \uB3C4\uC2DC, \uCF54\uB4DC \uAC80\uC0C9 (\uC608: \uBCA0\uD2B8\uB0A8, UA, JP)...",
+                "66\uAC1C \uAD6D\uAC00 (\uD551 \uAC00\uAE4C\uC6B4 \uC21C)", "\uAD6D\uAC00, \uB3C4\uC2DC, \uCF54\uB4DC \uAC80\uC0C9 (\uC608: \uBCA0\uD2B8\uB0A8, UA, JP)...",
                 "\uD551 \uCE21\uC815", "\uB178\uB4DC \uBCC0\uACBD", "IP \uD655\uC778",
                 new Dictionary<string, string> { { "ALL", "\uC804\uCCB4" }, { "AS", "\uC544\uC2DC\uC544" }, { "EU", "\uC720\uB7FD" }, { "NA", "\uBD81\uBBF8" }, { "SA", "\uB0A8\uBBF8" }, { "AF", "\uC544\uD504\uB9AC\uCE74" }, { "OC", "\uC624\uC138\uC544\uB2C8\uC544" } },
                 new Dictionary<string, string> {
@@ -328,9 +329,9 @@ namespace AeroGateDesktop
                     { "AU", "\uD638\uC8FC" }, { "NZ", "\uB274\uC9C8\uB79C\uB4DC" }, { "ID", "\uC778\uB3C4\uB124\uC2DC\uC544" }
                 });
 
-            dict["uk"] = CloneWith(en, "VPN (29 \u043A\u0440\u0430\u0457\u043D)", "DNS \u043C\u0435\u043D\u0435\u0434\u0436\u0435\u0440", "+ \u041A\u043E\u043D\u0444\u0456\u0433", "\u041D\u0430\u043B\u0430\u0448\u0442.",
+            dict["uk"] = CloneWith(en, "VPN (66 \u043A\u0440\u0430\u0457\u043D)", "DNS \u043C\u0435\u043D\u0435\u0434\u0436\u0435\u0440", "+ \u041A\u043E\u043D\u0444\u0456\u0433", "\u041D\u0430\u043B\u0430\u0448\u0442.",
                 "\u0413\u043E\u0442\u043E\u0432\u043E", "\u041F\u0456\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u043D\u044F", "\u041F\u0456\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u043E",
-                "29 \u043A\u0440\u0430\u0457\u043D (\u041F\u0456\u043D\u0433 \u0431\u043B\u0438\u0436\u0447\u0435 -> \u0434\u0430\u043B\u0456)", "\u041F\u043E\u0448\u0443\u043A \u043A\u0440\u0430\u0457\u043D\u0438, \u043C\u0456\u0441\u0442\u0430 \u0430\u0431\u043E \u043A\u043E\u0434\u0443...",
+                "66 \u043A\u0440\u0430\u0457\u043D (\u041F\u0456\u043D\u0433 \u0431\u043B\u0438\u0436\u0447\u0435 -> \u0434\u0430\u043B\u0456)", "\u041F\u043E\u0448\u0443\u043A \u043A\u0440\u0430\u0457\u043D\u0438, \u043C\u0456\u0441\u0442\u0430 \u0430\u0431\u043E \u043A\u043E\u0434\u0443...",
                 "\u041F\u0456\u043D\u0433", "\u0417\u043C\u0456\u043D\u0438\u0442\u0438 \u0432\u0443\u0437\u043E\u043B", "\u041F\u0435\u0440\u0435\u0432\u0456\u0440\u0438\u0442\u0438 IP",
                 new Dictionary<string, string> { { "ALL", "\u0423\u0441\u0456" }, { "AS", "\u0410\u0437\u0456\u044F" }, { "EU", "\u0404\u0432\u0440\u043E\u043F\u0430" }, { "NA", "\u041F\u043D. \u0410\u043C\u0435\u0440\u0438\u043A\u0430" }, { "SA", "\u041F\u0434. \u0410\u043C\u0435\u0440\u0438\u043A\u0430" }, { "AF", "\u0410\u0444\u0440\u0438\u043A\u0430" }, { "OC", "\u041E\u043A\u0435\u0430\u043D\u0456\u044F" } },
                 new Dictionary<string, string> {
@@ -344,9 +345,9 @@ namespace AeroGateDesktop
                     { "AU", "\u0410\u0432\u0441\u0442\u0440\u0430\u043B\u0456\u044F" }, { "NZ", "\u041D\u043E\u0432\u0430 \u0417\u0435\u043B\u0430\u043D\u0434\u0456\u044F" }, { "ID", "\u0406\u043D\u0434\u043E\u043D\u0435\u0437\u0456\u044F" }
                 });
 
-            dict["pt"] = CloneWith(en, "VPN (29 Pa\u00EDses)", "Trocar DNS", "+ Config", "Ajustes",
+            dict["pt"] = CloneWith(en, "VPN (66 Pa\u00EDses)", "Trocar DNS", "+ Config", "Ajustes",
                 "Pronto", "Conectando", "Conectado",
-                "29 Pa\u00EDses (Ping mais baixo)", "Buscar pa\u00EDs, cidade ou c\u00F3digo (ex: Vietn\u00E3, UA, JP)...",
+                "66 Pa\u00EDses (Ping mais baixo)", "Buscar pa\u00EDs, cidade ou c\u00F3digo (ex: Vietn\u00E3, UA, JP)...",
                 "Ping", "Trocar N\u00F3", "Verificar IP",
                 new Dictionary<string, string> { { "ALL", "Todos" }, { "AS", "\u00C1sia" }, { "EU", "Europa" }, { "NA", "Am. Norte" }, { "SA", "Am. Sul" }, { "AF", "\u00C1frica" }, { "OC", "Oceania" } },
                 new Dictionary<string, string> {

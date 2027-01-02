@@ -52,6 +52,9 @@ class XrayRepository(private val context: Context) {
 
     @Volatile
     private var f0rc3RunLinesCache: Pair<Long, List<String>>? = null
+    @Volatile
+    private var testedLinesCache: Pair<Long, List<String>>? = null
+    @Volatile
     private var barryFarLinesCache: Pair<Long, List<String>>? = null
 
     @Volatile
@@ -194,10 +197,9 @@ class XrayRepository(private val context: Context) {
 
             val country = COUNTRY_MAP[countryCode] ?: return@withContext customForCountry
             val fetched = mutableListOf<VpnNode>()
-            val radikalFile = if (country.soliSpiritFile == "T%C3%BCrkiye.txt") "Turkey.txt" else country.soliSpiritFile
             val keywords = countryMatchKeywords(countryCode)
 
-            // 1. Always include F0rc3Run curated country-matched nodes first (high real-geo accuracy)
+            // 1. Curated F0rc3Run Best-Results matched by country (highest real-geo accuracy)
             for (line in getF0rc3RunLines()) {
                 val hashPart = line.substringAfter("#", "")
                 if (hashPart.isEmpty()) continue
@@ -211,13 +213,14 @@ class XrayRepository(private val context: Context) {
                 }
             }
 
-            // 2. Primary dual feeds: SoliSpirit + 0xRadikal per-country lists
+            // 2. Triple per-country auto-updating feeds: F0rc3Run + 0xRadikal + SoliSpirit (multi-year resilience)
             val sources = listOf(
-                "SoliSpirit" to "$SOLISPIRIT_BASE/${country.soliSpiritFile}",
-                "0xRadikal" to "$RADIKAL_BASE/$radikalFile"
+                "F0rc3Run" to "$F0RC3_COUNTRY_BASE/${country.f0rc3File}",
+                "0xRadikal" to "$RADIKAL_BASE/${country.radikalFile}",
+                "SoliSpirit" to "$SOLISPIRIT_BASE/${country.soliSpiritFile}"
             )
             for ((srcName, url) in sources) {
-                val txt = fetchTextUrl(url, 7500) ?: continue
+                val txt = fetchTextUrl(url, 7000) ?: continue
                 if (txt.isBlank()) continue
                 for (line in decodeSubscriptionLines(txt)) {
                     val node = XrayConfigBuilder.parseShareUri(line, countryCode, source = srcName, isCustom = false)
@@ -229,21 +232,29 @@ class XrayRepository(private val context: Context) {
                 }
             }
 
-            // 3. Supplement barry-far if distinct /24 subnets are fewer than 12
-            val uniqueSubnets = fetched.map { subnet24Key(it.host) }.toSet().size
+            // 3. Fallback global pre-tested pools (MohammadBahemmat/Tested.txt + barry-far) if distinct /24 subnets < 12
+            var uniqueSubnets = fetched.map { subnet24Key(it.host) }.toSet().size
             if (uniqueSubnets < 12) {
-                for (line in getBarryFarLines()) {
-                    val hashPart = line.substringAfter("#", "")
-                    if (hashPart.isEmpty()) continue
-                    val decodedHash = runCatching { java.net.URLDecoder.decode(hashPart, "UTF-8") }.getOrDefault(hashPart)
-                    if (keywords.any { decodedHash.contains(it, ignoreCase = true) }) {
-                        val node = XrayConfigBuilder.parseShareUri(line, countryCode, source = "BarryFar", isCustom = false)
-                            ?: continue
-                        if (isValidRemoteHost(node.host) && XrayConfigBuilder.buildXrayConfigJson(node, 0) != null) {
-                            fetched.add(node)
+                val fallbackPools = listOf(
+                    "TestedPool" to getTestedLines(),
+                    "BarryFar" to getBarryFarLines()
+                )
+                for ((srcName, lines) in fallbackPools) {
+                    for (line in lines) {
+                        val hashPart = line.substringAfter("#", "")
+                        if (hashPart.isEmpty()) continue
+                        val decodedHash = runCatching { java.net.URLDecoder.decode(hashPart, "UTF-8") }.getOrDefault(hashPart)
+                        if (keywords.any { decodedHash.contains(it, ignoreCase = true) }) {
+                            val node = XrayConfigBuilder.parseShareUri(line, countryCode, source = srcName, isCustom = false)
+                                ?: continue
+                            if (isValidRemoteHost(node.host) && XrayConfigBuilder.buildXrayConfigJson(node, 0) != null) {
+                                fetched.add(node)
+                            }
+                            if (fetched.size >= 240) break
                         }
-                        if (fetched.size >= 220) break
                     }
+                    uniqueSubnets = fetched.map { subnet24Key(it.host) }.toSet().size
+                    if (uniqueSubnets >= 15) break
                 }
             }
 
@@ -268,6 +279,20 @@ class XrayRepository(private val context: Context) {
         return lines
     }
 
+    private fun getTestedLines(): List<String> {
+        val now = System.currentTimeMillis()
+        val cached = testedLinesCache
+        if (cached != null && (now - cached.first) < RAW_CACHE_TTL_MS && cached.second.isNotEmpty()) {
+            return cached.second
+        }
+        val text = fetchTextUrl(TESTED_URL, 8500) ?: return emptyList()
+        val lines = decodeSubscriptionLines(text)
+        if (lines.isNotEmpty()) {
+            testedLinesCache = now to lines
+        }
+        return lines
+    }
+
     private fun getBarryFarLines(): List<String> {
         val now = System.currentTimeMillis()
         val cached = barryFarLinesCache
@@ -286,8 +311,8 @@ class XrayRepository(private val context: Context) {
 
     suspend fun measureAllCountriesBestPing(forceRefresh: Boolean = false): Map<String, CountryPingSummary> =
         coroutineScope {
-            val fetchSem = Semaphore(10)
-            val pingSem = Semaphore(64)
+            val fetchSem = Semaphore(12)
+            val pingSem = Semaphore(72)
             val deferreds = SUPPORTED_COUNTRIES.map { country ->
                 async(Dispatchers.IO) {
                     val pool = fetchSem.withPermit {
@@ -296,9 +321,9 @@ class XrayRepository(private val context: Context) {
                     if (pool.isEmpty()) {
                         return@async country.code to CountryPingSummary(country.code, null, 0, 0)
                     }
-                    // Sample 12 diverse candidates per country so 28 countries finish in ~2.5s
-                    val sample = selectDiverseSample(pool, maxCount = 12)
-                    val measured = sweepTcpLatency(sample, timeoutMs = 950, sem = pingSem)
+                    // Sample 8 diverse candidates per country so 66 countries finish in ~3.5s
+                    val sample = selectDiverseSample(pool, maxCount = 8)
+                    val measured = sweepTcpLatency(sample, timeoutMs = 900, sem = pingSem)
                     val alive = measured.filter { it.latencyMs < 9000 }.sortedBy { it.latencyMs }
                     if (alive.isNotEmpty()) {
                         val merged = mergePinged(alive, pingedPoolCache[country.code]?.nodes.orEmpty())
@@ -738,37 +763,31 @@ class XrayRepository(private val context: Context) {
         }
     }
 
-    private fun countryMatchKeywords(code: String): List<String> = when (code) {
-        "VN" -> listOf("\uD83C\uDDFB\uD83C\uDDF3", "Vietnam", "Viet Nam", "Hanoi", "Saigon", "Ho Chi Minh", "-VN", "_VN", " VN")
-        "JP" -> listOf("\uD83C\uDDEF\uD83C\uDDF5", "Japan", "Tokyo", "Osaka", "-JP", "_JP", " JP")
-        "SG" -> listOf("\uD83C\uDDF8\uD83C\uDDEC", "Singapore", "-SG", "_SG", " SG")
-        "HK" -> listOf("\uD83C\uDDED\uD83C\uDDF0", "Hong Kong", "HongKong", "-HK", "_HK", " HK")
-        "KR" -> listOf("\uD83C\uDDF0\uD83C\uDDF7", "Korea", "Seoul", "-KR", "_KR", " KR")
-        "TW" -> listOf("\uD83C\uDDF9\uD83C\uDDFC", "Taiwan", "Taipei", "-TW", "_TW", " TW")
-        "IN" -> listOf("\uD83C\uDDEE\uD83C\uDDF3", "India", "Mumbai", "Bangalore", "-IN", "_IN", " IN")
-        "TH" -> listOf("\uD83C\uDDF9\uD83C\uDDED", "Thailand", "Bangkok", "-TH", "_TH", " TH")
-        "AE" -> listOf("\uD83C\uDDE6\uD83C\uDDEA", "UAE", "Dubai", "Emirates", "-AE", "_AE", " AE")
-        "UA" -> listOf("\uD83C\uDDFA\uD83C\uDDE6", "Ukraine", "Kyiv", "-UA", "_UA", " UA")
-        "DE" -> listOf("\uD83C\uDDE9\uD83C\uDDEA", "Germany", "Frankfurt", "Berlin", "-DE", "_DE", " DE")
-        "GB" -> listOf("\uD83C\uDDEC\uD83C\uDDE7", "United Kingdom", "London", "-UK", "-GB", " UK", " GB")
-        "NL" -> listOf("\uD83C\uDDF3\uD83C\uDDF1", "Netherlands", "Amsterdam", "-NL", "_NL", " NL")
-        "FR" -> listOf("\uD83C\uDDEB\uD83C\uDDF7", "France", "Paris", "-FR", "_FR", " FR")
-        "CH" -> listOf("\uD83C\uDDE8\uD83C\uDDED", "Switzerland", "Zurich", "-CH", "_CH", " CH")
-        "TR" -> listOf("\uD83C\uDDF9\uD83C\uDDF7", "Turkey", "Türkiye", "Istanbul", "-TR", "_TR", " TR")
-        "PL" -> listOf("\uD83C\uDDF5\uD83C\uDDF1", "Poland", "Warsaw", "-PL", "_PL", " PL")
-        "US" -> listOf("\uD83C\uDDFA\uD83C\uDDF8", "United States", "USA", "Los Angeles", "New York", "-US", "_US", " US")
-        "CA" -> listOf("\uD83C\uDDE8\uD83C\uDDE6", "Canada", "Toronto", "Montreal", "-CA", "_CA", " CA")
-        "MX" -> listOf("\uD83C\uDDF2\uD83C\uDDFD", "Mexico", "-MX", "_MX", " MX")
-        "BR" -> listOf("\uD83C\uDDE7\uD83C\uDDF7", "Brazil", "Sao Paulo", "São Paulo", "-BR", "_BR", " BR")
-        "AR" -> listOf("\uD83C\uDDE6\uD83C\uDDF7", "Argentina", "Buenos Aires", "-AR", "_AR", " AR")
-        "CO" -> listOf("\uD83C\uDDE8\uD83C\uDDF4", "Colombia", "Bogota", "-CO", "_CO", " CO")
-        "ZA" -> listOf("\uD83C\uDDFF\uD83C\uDDE6", "South Africa", "Johannesburg", "-ZA", "_ZA", " ZA")
-        "EG" -> listOf("\uD83C\uDDEA\uD83C\uDDEC", "Egypt", "Cairo", "-EG", "_EG", " EG")
-        "NG" -> listOf("\uD83C\uDDF3\uD83C\uDDEC", "Nigeria", "Lagos", "-NG", "_NG", " NG")
-        "AU" -> listOf("\uD83C\uDDE6\uD83C\uDDFA", "Australia", "Sydney", "Melbourne", "-AU", "_AU", " AU")
-        "NZ" -> listOf("\uD83C\uDDF3\uD83C\uDDFF", "New Zealand", "Auckland", "-NZ", "_NZ", " NZ")
-        "ID" -> listOf("\uD83C\uDDEE\uD83C\uDDE9", "Indonesia", "Jakarta", "-ID", "_ID", " ID")
-        else -> listOf(code)
+    private fun countryMatchKeywords(code: String): List<String> {
+        val list = mutableListOf<String>()
+        val c = COUNTRY_MAP[code]
+        if (c != null) {
+            if (c.flag.isNotEmpty()) list.add(c.flag)
+            if (c.nameEn.isNotEmpty()) list.add(c.nameEn)
+            for (part in c.cityHint.split("/")) {
+                val t = part.trim()
+                if (t.length >= 3) list.add(t)
+            }
+        }
+        list.addAll(listOf("-$code", "_$code", " $code"))
+        when (code) {
+            "VN" -> list.addAll(listOf("Viet Nam", "Saigon", "Ho Chi Minh"))
+            "GB" -> list.addAll(listOf("-UK", " UK", "Britain"))
+            "US" -> list.addAll(listOf("USA", "America", "Los Angeles", "Dallas", "Seattle"))
+            "TR" -> list.add("Türkiye")
+            "HK" -> list.add("HongKong")
+            "KR" -> list.add("Korea")
+            "AE" -> list.add("Emirates")
+            "BR" -> list.add("Sao Paulo")
+            "RU" -> list.addAll(listOf("Moscow", "Saint Petersburg"))
+            "CZ" -> list.add("Czech Republic")
+        }
+        return list
     }
 
     companion object {
@@ -776,9 +795,11 @@ class XrayRepository(private val context: Context) {
         private const val KEY_CUSTOM_NODES = "custom_nodes_json"
         private const val RAW_CACHE_TTL_MS = 10 * 60 * 1000L
         private const val PING_CACHE_TTL_MS = 3 * 60 * 1000L
-        private const val SOLISPIRIT_BASE = "https://raw.githubusercontent.com/SoliSpirit/v2ray-configs/main/Countries"
-        private const val RADIKAL_BASE = "https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/Countries"
+        private const val F0RC3_COUNTRY_BASE = "https://raw.githubusercontent.com/F0rc3Run/F0rc3Run/main/splitted-by-country"
         private const val F0RC3RUN_URL = "https://raw.githubusercontent.com/F0rc3Run/F0rc3Run/main/Best-Results/proxies.txt"
+        private const val RADIKAL_BASE = "https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/Countries"
+        private const val SOLISPIRIT_BASE = "https://raw.githubusercontent.com/SoliSpirit/v2ray-configs/main/Countries"
+        private const val TESTED_URL = "https://raw.githubusercontent.com/MohammadBahemmat/V2ray-Collector/main/Tested.txt"
         private const val BARRYFAR_URL = "https://raw.githubusercontent.com/barry-far/V2ray-config/main/All_Configs_Sub.txt"
         private const val STEAM_PROBE_URL = "https://store.steampowered.com/favicon.ico"
         private const val FALLBACK_PROBE_URL = "https://www.gstatic.com/generate_204"

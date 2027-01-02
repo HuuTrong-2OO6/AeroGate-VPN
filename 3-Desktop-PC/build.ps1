@@ -28,6 +28,7 @@ $sources = @(
     (Join-Path $srcDir 'Models.cs'),
     (Join-Path $srcDir 'Strings.cs'),
     (Join-Path $srcDir 'WindowsNetwork.cs'),
+    (Join-Path $srcDir 'FlagRenderer.cs'),
     (Join-Path $srcDir 'ThemeManager.cs'),
     (Join-Path $srcDir 'XrayEngine.cs'),
     (Join-Path $srcDir 'MainForm.cs'),

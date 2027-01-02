@@ -40,6 +40,22 @@ namespace AeroGateDesktop
         }
     }
 
+    public sealed class TextSwatchInfo
+    {
+        public string Id;
+        public string NameEn;
+        public string NameVi;
+        public Color SwatchColor;
+
+        public TextSwatchInfo(string id, string nameEn, string nameVi, Color color)
+        {
+            Id = id;
+            NameEn = nameEn;
+            NameVi = nameVi;
+            SwatchColor = color;
+        }
+    }
+
     public sealed class ActiveTheme
     {
         public bool IsDark;
@@ -58,6 +74,7 @@ namespace AeroGateDesktop
         public Color Amber;
         public Color Red;
         public int CardAlpha; // < 255 when wallpaper is active
+        public double ContrastRatio; // WCAG contrast ratio of TextPrimary vs effective CardBg
     }
 
     public static class ThemeManager
@@ -103,12 +120,95 @@ namespace AeroGateDesktop
             return Palettes[0];
         }
 
-        public static ActiveTheme BuildTheme(bool isDark, string paletteId, bool hasWallpaper)
+        public static readonly TextSwatchInfo[] TextSwatches = new TextSwatchInfo[]
+        {
+            new TextSwatchInfo("auto", "Auto (WCAG)", "T\u1EF1 \u0111\u1ED9ng (WCAG)", Color.Empty),
+            new TextSwatchInfo("white", "Pure White", "Tr\u1EAFng tinh", Color.FromArgb(255, 255, 255)),
+            new TextSwatchInfo("ice", "Cool Ice", "Xanh b\u0103ng", Color.FromArgb(224, 242, 254)),
+            new TextSwatchInfo("cream", "Warm Cream", "Kem \u1EA5m", Color.FromArgb(254, 243, 199)),
+            new TextSwatchInfo("ink", "Deep Ink", "\u0110en m\u1EF1c", Color.FromArgb(15, 23, 42)),
+            new TextSwatchInfo("cyan", "Neon Cyan", "Xanh Cyan", Color.FromArgb(56, 189, 248)),
+            new TextSwatchInfo("gold", "Bright Gold", "V\u00E0ng s\u00E1ng", Color.FromArgb(251, 191, 36))
+        };
+
+        public static Color ParseHexColor(string hex, Color fallback)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(hex)) return fallback;
+                return ColorTranslator.FromHtml(hex.Trim());
+            }
+            catch { return fallback; }
+        }
+
+        public static string ToHexColor(Color c)
+        {
+            return string.Format("#{0:X2}{1:X2}{2:X2}", c.R, c.G, c.B);
+        }
+
+        public static double RelativeLuminance(Color c)
+        {
+            double r = Linearize(c.R / 255.0);
+            double g = Linearize(c.G / 255.0);
+            double b = Linearize(c.B / 255.0);
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        }
+
+        private static double Linearize(double v)
+        {
+            return v <= 0.03928 ? (v / 12.92) : Math.Pow((v + 0.055) / 1.055, 2.4);
+        }
+
+        public static double WcagContrast(Color a, Color b)
+        {
+            double l1 = RelativeLuminance(a);
+            double l2 = RelativeLuminance(b);
+            double hi = Math.Max(l1, l2);
+            double lo = Math.Min(l1, l2);
+            return (hi + 0.05) / (lo + 0.05);
+        }
+
+        public static Color ComputeBestContrastText(Color surfaceBg)
+        {
+            Color pureWhite = Color.FromArgb(248, 250, 252);
+            Color deepInk = Color.FromArgb(11, 18, 32);
+            return WcagContrast(pureWhite, surfaceBg) >= WcagContrast(deepInk, surfaceBg) ? pureWhite : deepInk;
+        }
+
+        public static Color ComputeMutedText(Color primaryText, Color surfaceBg)
+        {
+            return Blend(primaryText, surfaceBg, 0.34f);
+        }
+
+        public static Color SampleAverageColor(Image img)
+        {
+            if (img == null) return Color.FromArgb(12, 20, 38);
+            try
+            {
+                using (var small = new Bitmap(24, 24))
+                using (var g = Graphics.FromImage(small))
+                {
+                    g.DrawImage(img, 0, 0, 24, 24);
+                    long r = 0, gr = 0, b = 0, n = 0;
+                    for (int y = 0; y < 24; y++)
+                        for (int x = 0; x < 24; x++)
+                        {
+                            Color c = small.GetPixel(x, y);
+                            r += c.R; gr += c.G; b += c.B; n++;
+                        }
+                    return Color.FromArgb((int)(r / n), (int)(gr / n), (int)(b / n));
+                }
+            }
+            catch { return Color.FromArgb(12, 20, 38); }
+        }
+
+        public static ActiveTheme BuildTheme(bool isDark, string paletteId, bool hasWallpaper, AppSettings settings = null, Image wallpaperImg = null)
         {
             var p = GetPalette(paletteId);
+            ActiveTheme t;
             if (isDark)
             {
-                return new ActiveTheme
+                t = new ActiveTheme
                 {
                     IsDark = true,
                     PaletteId = p.Id,
@@ -118,19 +218,19 @@ namespace AeroGateDesktop
                     CardHoverBg = Lighten(p.SurfaceTintDark, 14),
                     InputBg = Darken(p.SurfaceTintDark, 6),
                     Border = Color.FromArgb(44, 58, 82),
-                    TextPrimary = Color.FromArgb(244, 247, 252),
-                    TextMuted = Color.FromArgb(154, 169, 192),
+                    TextPrimary = Color.FromArgb(248, 250, 252),
+                    TextMuted = Color.FromArgb(164, 178, 200),
                     Accent = p.AccentDark,
                     AccentInk = p.AccentInkDark,
                     Green = Color.FromArgb(34, 197, 94),
                     Amber = Color.FromArgb(245, 158, 11),
                     Red = Color.FromArgb(248, 113, 113),
-                    CardAlpha = hasWallpaper ? 214 : 255
+                    CardAlpha = hasWallpaper ? 202 : 255
                 };
             }
             else
             {
-                return new ActiveTheme
+                t = new ActiveTheme
                 {
                     IsDark = false,
                     PaletteId = p.Id,
@@ -140,16 +240,65 @@ namespace AeroGateDesktop
                     CardHoverBg = Darken(p.SurfaceTintLight, 9),
                     InputBg = Color.White,
                     Border = Color.FromArgb(203, 213, 225),
-                    TextPrimary = Color.FromArgb(15, 23, 42),
-                    TextMuted = Color.FromArgb(90, 106, 128),
+                    TextPrimary = Color.FromArgb(11, 18, 32),
+                    TextMuted = Color.FromArgb(75, 91, 115),
                     Accent = p.AccentLight,
                     AccentInk = p.AccentInkLight,
                     Green = Color.FromArgb(22, 163, 74),
                     Amber = Color.FromArgb(217, 119, 6),
                     Red = Color.FromArgb(220, 38, 38),
-                    CardAlpha = hasWallpaper ? 222 : 255
+                    CardAlpha = hasWallpaper ? 214 : 255
                 };
             }
+
+            // Compute effective card surface color when blended over the user's wallpaper!
+            Color effectiveSurface = t.CardBg;
+            if (hasWallpaper && wallpaperImg != null)
+            {
+                Color wpAvg = SampleAverageColor(wallpaperImg);
+                float dim = (settings != null ? Math.Max(15, Math.Min(88, settings.WallpaperDimPercent)) : 52) / 100f;
+                Color veil = isDark ? Color.FromArgb(7, 12, 24) : Color.FromArgb(240, 245, 252);
+                Color afterVeil = Blend(wpAvg, veil, dim);
+                effectiveSurface = Blend(afterVeil, t.CardBg, t.CardAlpha / 255f);
+            }
+
+            // Apply Custom Accent color if chosen
+            if (settings != null && "custom".Equals(settings.AccentPalette, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(settings.CustomAccentHex))
+            {
+                t.PaletteId = "custom";
+                t.Accent = ParseHexColor(settings.CustomAccentHex, t.Accent);
+                t.AccentInk = ComputeBestContrastText(t.Accent);
+            }
+
+            // Apply Auto WCAG or User-Selected Text Color!
+            string textMode = (settings != null && !string.IsNullOrWhiteSpace(settings.TextColorMode))
+                ? settings.TextColorMode.ToLowerInvariant() : "auto";
+
+            if (textMode == "auto")
+            {
+                t.TextPrimary = ComputeBestContrastText(effectiveSurface);
+                t.TextMuted = ComputeMutedText(t.TextPrimary, effectiveSurface);
+            }
+            else if (textMode == "custom" && settings != null && !string.IsNullOrWhiteSpace(settings.CustomTextHex))
+            {
+                t.TextPrimary = ParseHexColor(settings.CustomTextHex, t.TextPrimary);
+                t.TextMuted = ComputeMutedText(t.TextPrimary, effectiveSurface);
+            }
+            else
+            {
+                foreach (var sw in TextSwatches)
+                {
+                    if (sw.Id == textMode && !sw.SwatchColor.IsEmpty)
+                    {
+                        t.TextPrimary = sw.SwatchColor;
+                        t.TextMuted = ComputeMutedText(t.TextPrimary, effectiveSurface);
+                        break;
+                    }
+                }
+            }
+
+            t.ContrastRatio = WcagContrast(t.TextPrimary, effectiveSurface);
+            return t;
         }
 
         // Analyze a wallpaper image to recommend Dark/Light mode and best-matching contrast palette
@@ -529,15 +678,9 @@ namespace AeroGateDesktop
                     g.DrawPath(pen, path);
                 }
 
-                // Country Code Pill
-                var badge = new Rectangle(card.X + 11, card.Y + 9, 38, 32);
-                Color badgeBg = isConn ? Color.FromArgb(38, Theme.Green) : Color.FromArgb(Theme.IsDark ? 210 : 235, Theme.InputBg);
-                using (var bp = ThemeManager.CreateRoundedPath(badge, 8))
-                using (var br = new SolidBrush(badgeBg))
-                    g.FillPath(br, bp);
-                using (var fBadge = new Font("Segoe UI", 9.5f, FontStyle.Bold))
-                    TextRenderer.DrawText(g, c.Code, fBadge, badge, isConn ? Theme.Green : Theme.Accent,
-                        TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+                // Full-color National Flag (crisp GDI+ vector bitmap — zero monochrome emoji!)
+                var flagBmp = FlagRenderer.GetFlag(c.Code, 38, 26);
+                g.DrawImage(flagBmp, card.X + 12, card.Y + 12, 38, 26);
 
                 // Country Name + City/Nodes
                 string cName = I18n.CountryName(Language, c.Code);
@@ -550,9 +693,9 @@ namespace AeroGateDesktop
                 using (var fName = new Font("Segoe UI", 10f, FontStyle.Bold))
                 using (var fSub = new Font("Segoe UI", 8.2f))
                 {
-                    TextRenderer.DrawText(g, cName, fName, new Rectangle(card.X + 58, card.Y + 6, card.Width - 142, 20),
+                    TextRenderer.DrawText(g, cName, fName, new Rectangle(card.X + 60, card.Y + 6, card.Width - 144, 20),
                         Theme.TextPrimary, TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
-                    TextRenderer.DrawText(g, sub, fSub, new Rectangle(card.X + 58, card.Y + 26, card.Width - 142, 18),
+                    TextRenderer.DrawText(g, sub, fSub, new Rectangle(card.X + 60, card.Y + 26, card.Width - 144, 18),
                         isConn ? Theme.Green : Theme.TextMuted, TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
                 }
 

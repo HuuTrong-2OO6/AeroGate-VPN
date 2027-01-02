@@ -4,46 +4,83 @@ import http from 'node:http';
 import { URL } from 'node:url';
 
 export const SUPPORTED_COUNTRIES = [
-  // Asia (9)
-  { code: 'VN', nameVi: 'Việt Nam', nameEn: 'Vietnam', flag: '🇻🇳', cityHint: 'Hanoi / HCMC', soliSpiritFile: 'Vietnam.txt', continent: 'AS' },
-  { code: 'JP', nameVi: 'Nhật Bản', nameEn: 'Japan', flag: '🇯🇵', cityHint: 'Tokyo', soliSpiritFile: 'Japan.txt', continent: 'AS' },
-  { code: 'SG', nameVi: 'Singapore', nameEn: 'Singapore', flag: '🇸🇬', cityHint: 'Singapore', soliSpiritFile: 'Singapore.txt', continent: 'AS' },
-  { code: 'HK', nameVi: 'Hồng Kông', nameEn: 'Hong Kong', flag: '🇭🇰', cityHint: 'Hong Kong', soliSpiritFile: 'Hong_Kong.txt', continent: 'AS' },
-  { code: 'KR', nameVi: 'Hàn Quốc', nameEn: 'South Korea', flag: '🇰🇷', cityHint: 'Seoul', soliSpiritFile: 'South_Korea.txt', continent: 'AS' },
-  { code: 'TW', nameVi: 'Đài Loan', nameEn: 'Taiwan', flag: '🇹🇼', cityHint: 'Taipei', soliSpiritFile: 'Taiwan.txt', continent: 'AS' },
-  { code: 'IN', nameVi: 'Ấn Độ', nameEn: 'India', flag: '🇮🇳', cityHint: 'Mumbai', soliSpiritFile: 'India.txt', continent: 'AS' },
-  { code: 'TH', nameVi: 'Thái Lan', nameEn: 'Thailand', flag: '🇹🇭', cityHint: 'Bangkok', soliSpiritFile: 'Thailand.txt', continent: 'AS' },
-  { code: 'AE', nameVi: 'UAE (Dubai)', nameEn: 'UAE', flag: '🇦🇪', cityHint: 'Dubai', soliSpiritFile: 'United_Arab_Emirates.txt', continent: 'AS' },
+  // Asia (18) — All 4-round verified live across 5 auto-updating GitHub repos
+  { code: 'VN', nameVi: 'Việt Nam', nameEn: 'Vietnam', flag: '🇻🇳', cityHint: 'Hanoi / HCMC', soliSpiritFile: 'Vietnam.txt', radikalFile: 'Vietnam.txt', f0rc3File: 'Vietnam.txt', continent: 'AS' },
+  { code: 'JP', nameVi: 'Nhật Bản', nameEn: 'Japan', flag: '🇯🇵', cityHint: 'Tokyo', soliSpiritFile: 'Japan.txt', radikalFile: 'Japan.txt', f0rc3File: 'Japan.txt', continent: 'AS' },
+  { code: 'SG', nameVi: 'Singapore', nameEn: 'Singapore', flag: '🇸🇬', cityHint: 'Singapore', soliSpiritFile: 'Singapore.txt', radikalFile: 'Singapore.txt', f0rc3File: 'Singapore.txt', continent: 'AS' },
+  { code: 'HK', nameVi: 'Hồng Kông', nameEn: 'Hong Kong', flag: '🇭🇰', cityHint: 'Hong Kong', soliSpiritFile: 'Hong_Kong.txt', radikalFile: 'Hong_Kong.txt', f0rc3File: 'Hong_Kong.txt', continent: 'AS' },
+  { code: 'KR', nameVi: 'Hàn Quốc', nameEn: 'South Korea', flag: '🇰🇷', cityHint: 'Seoul', soliSpiritFile: 'South_Korea.txt', radikalFile: 'South_Korea.txt', f0rc3File: 'South_Korea.txt', continent: 'AS' },
+  { code: 'TW', nameVi: 'Đài Loan', nameEn: 'Taiwan', flag: '🇹🇼', cityHint: 'Taipei', soliSpiritFile: 'Taiwan.txt', radikalFile: 'Taiwan.txt', f0rc3File: 'Taiwan.txt', continent: 'AS' },
+  { code: 'IN', nameVi: 'Ấn Độ', nameEn: 'India', flag: '🇮🇳', cityHint: 'Mumbai', soliSpiritFile: 'India.txt', radikalFile: 'India.txt', f0rc3File: 'India.txt', continent: 'AS' },
+  { code: 'TH', nameVi: 'Thái Lan', nameEn: 'Thailand', flag: '🇹🇭', cityHint: 'Bangkok', soliSpiritFile: 'Thailand.txt', radikalFile: 'Thailand.txt', f0rc3File: 'Thailand.txt', continent: 'AS' },
+  { code: 'AE', nameVi: 'UAE (Dubai)', nameEn: 'UAE', flag: '🇦🇪', cityHint: 'Dubai', soliSpiritFile: 'United_Arab_Emirates.txt', radikalFile: 'United_Arab_Emirates.txt', f0rc3File: 'United_Arab_Emirates.txt', continent: 'AS' },
+  { code: 'ID', nameVi: 'Indonesia', nameEn: 'Indonesia', flag: '🇮🇩', cityHint: 'Jakarta', soliSpiritFile: 'Indonesia.txt', radikalFile: 'Indonesia.txt', f0rc3File: 'Indonesia.txt', continent: 'AS' },
+  { code: 'MY', nameVi: 'Malaysia', nameEn: 'Malaysia', flag: '🇲🇾', cityHint: 'Kuala Lumpur', soliSpiritFile: 'Malaysia.txt', radikalFile: 'Malaysia.txt', f0rc3File: 'Malaysia.txt', continent: 'AS' },
+  { code: 'PH', nameVi: 'Philippines', nameEn: 'Philippines', flag: '🇵🇭', cityHint: 'Manila', soliSpiritFile: 'Philippines.txt', radikalFile: 'Philippines.txt', f0rc3File: 'Philippines.txt', continent: 'AS' },
+  { code: 'IL', nameVi: 'Israel', nameEn: 'Israel', flag: '🇮🇱', cityHint: 'Tel Aviv', soliSpiritFile: 'Israel.txt', radikalFile: 'Israel.txt', f0rc3File: 'Israel.txt', continent: 'AS' },
+  { code: 'SA', nameVi: 'Ả Rập Xê Út', nameEn: 'Saudi Arabia', flag: '🇸🇦', cityHint: 'Riyadh', soliSpiritFile: 'Saudi_Arabia.txt', radikalFile: 'Saudi_Arabia.txt', f0rc3File: 'Saudi_Arabia.txt', continent: 'AS' },
+  { code: 'KZ', nameVi: 'Kazakhstan', nameEn: 'Kazakhstan', flag: '🇰🇿', cityHint: 'Almaty', soliSpiritFile: 'Kazakhstan.txt', radikalFile: 'Kazakhstan.txt', f0rc3File: 'Kazakhstan.txt', continent: 'AS' },
+  { code: 'KH', nameVi: 'Campuchia', nameEn: 'Cambodia', flag: '🇰🇭', cityHint: 'Phnom Penh', soliSpiritFile: 'Cambodia.txt', radikalFile: 'Cambodia.txt', f0rc3File: 'Cambodia.txt', continent: 'AS' },
+  { code: 'LK', nameVi: 'Sri Lanka', nameEn: 'Sri Lanka', flag: '🇱🇰', cityHint: 'Colombo', soliSpiritFile: 'Sri_Lanka.txt', radikalFile: 'Sri_Lanka.txt', f0rc3File: 'Sri_Lanka.txt', continent: 'AS' },
+  { code: 'AM', nameVi: 'Armenia', nameEn: 'Armenia', flag: '🇦🇲', cityHint: 'Yerevan', soliSpiritFile: 'Armenia.txt', radikalFile: 'Armenia.txt', f0rc3File: 'Armenia.txt', continent: 'AS' },
 
-  // Europe (8)
-  { code: 'UA', nameVi: 'Ukraine', nameEn: 'Ukraine', flag: '🇺🇦', cityHint: 'Kyiv', soliSpiritFile: 'Ukraine.txt', continent: 'EU' },
-  { code: 'DE', nameVi: 'Đức', nameEn: 'Germany', flag: '🇩🇪', cityHint: 'Frankfurt', soliSpiritFile: 'Germany.txt', continent: 'EU' },
-  { code: 'GB', nameVi: 'Anh Quốc', nameEn: 'United Kingdom', flag: '🇬🇧', cityHint: 'London', soliSpiritFile: 'United_Kingdom.txt', continent: 'EU' },
-  { code: 'NL', nameVi: 'Hà Lan', nameEn: 'Netherlands', flag: '🇳🇱', cityHint: 'Amsterdam', soliSpiritFile: 'The_Netherlands.txt', continent: 'EU' },
-  { code: 'FR', nameVi: 'Pháp', nameEn: 'France', flag: '🇫🇷', cityHint: 'Paris', soliSpiritFile: 'France.txt', continent: 'EU' },
-  { code: 'CH', nameVi: 'Thụy Sĩ', nameEn: 'Switzerland', flag: '🇨🇭', cityHint: 'Zurich', soliSpiritFile: 'Switzerland.txt', continent: 'EU' },
-  { code: 'TR', nameVi: 'Thổ Nhĩ Kỳ', nameEn: 'Turkey', flag: '🇹🇷', cityHint: 'Istanbul', soliSpiritFile: 'T%C3%BCrkiye.txt', continent: 'EU' },
-  { code: 'PL', nameVi: 'Ba Lan', nameEn: 'Poland', flag: '🇵🇱', cityHint: 'Warsaw', soliSpiritFile: 'Poland.txt', continent: 'EU' },
+  // Europe (35)
+  { code: 'UA', nameVi: 'Ukraine', nameEn: 'Ukraine', flag: '🇺🇦', cityHint: 'Kyiv', soliSpiritFile: 'Ukraine.txt', radikalFile: 'Ukraine.txt', f0rc3File: 'Ukraine.txt', continent: 'EU' },
+  { code: 'DE', nameVi: 'Đức', nameEn: 'Germany', flag: '🇩🇪', cityHint: 'Frankfurt', soliSpiritFile: 'Germany.txt', radikalFile: 'Germany.txt', f0rc3File: 'Germany.txt', continent: 'EU' },
+  { code: 'GB', nameVi: 'Anh Quốc', nameEn: 'United Kingdom', flag: '🇬🇧', cityHint: 'London', soliSpiritFile: 'United_Kingdom.txt', radikalFile: 'United_Kingdom.txt', f0rc3File: 'United_Kingdom.txt', continent: 'EU' },
+  { code: 'NL', nameVi: 'Hà Lan', nameEn: 'Netherlands', flag: '🇳🇱', cityHint: 'Amsterdam', soliSpiritFile: 'The_Netherlands.txt', radikalFile: 'The_Netherlands.txt', f0rc3File: 'Netherlands.txt', continent: 'EU' },
+  { code: 'FR', nameVi: 'Pháp', nameEn: 'France', flag: '🇫🇷', cityHint: 'Paris', soliSpiritFile: 'France.txt', radikalFile: 'France.txt', f0rc3File: 'France.txt', continent: 'EU' },
+  { code: 'CH', nameVi: 'Thụy Sĩ', nameEn: 'Switzerland', flag: '🇨🇭', cityHint: 'Zurich', soliSpiritFile: 'Switzerland.txt', radikalFile: 'Switzerland.txt', f0rc3File: 'Switzerland.txt', continent: 'EU' },
+  { code: 'TR', nameVi: 'Thổ Nhĩ Kỳ', nameEn: 'Turkey', flag: '🇹🇷', cityHint: 'Istanbul', soliSpiritFile: 'T%C3%BCrkiye.txt', radikalFile: 'Turkey.txt', f0rc3File: 'Turkey.txt', continent: 'EU' },
+  { code: 'PL', nameVi: 'Ba Lan', nameEn: 'Poland', flag: '🇵🇱', cityHint: 'Warsaw', soliSpiritFile: 'Poland.txt', radikalFile: 'Poland.txt', f0rc3File: 'Poland.txt', continent: 'EU' },
+  { code: 'IT', nameVi: 'Ý', nameEn: 'Italy', flag: '🇮🇹', cityHint: 'Milan', soliSpiritFile: 'Italy.txt', radikalFile: 'Italy.txt', f0rc3File: 'Italy.txt', continent: 'EU' },
+  { code: 'ES', nameVi: 'Tây Ban Nha', nameEn: 'Spain', flag: '🇪🇸', cityHint: 'Madrid', soliSpiritFile: 'Spain.txt', radikalFile: 'Spain.txt', f0rc3File: 'Spain.txt', continent: 'EU' },
+  { code: 'SE', nameVi: 'Thụy Điển', nameEn: 'Sweden', flag: '🇸🇪', cityHint: 'Stockholm', soliSpiritFile: 'Sweden.txt', radikalFile: 'Sweden.txt', f0rc3File: 'Sweden.txt', continent: 'EU' },
+  { code: 'NO', nameVi: 'Na Uy', nameEn: 'Norway', flag: '🇳🇴', cityHint: 'Oslo', soliSpiritFile: 'Norway.txt', radikalFile: 'Norway.txt', f0rc3File: 'Norway.txt', continent: 'EU' },
+  { code: 'FI', nameVi: 'Phần Lan', nameEn: 'Finland', flag: '🇫🇮', cityHint: 'Helsinki', soliSpiritFile: 'Finland.txt', radikalFile: 'Finland.txt', f0rc3File: 'Finland.txt', continent: 'EU' },
+  { code: 'DK', nameVi: 'Đan Mạch', nameEn: 'Denmark', flag: '🇩🇰', cityHint: 'Copenhagen', soliSpiritFile: 'Denmark.txt', radikalFile: 'Denmark.txt', f0rc3File: 'Denmark.txt', continent: 'EU' },
+  { code: 'AT', nameVi: 'Áo', nameEn: 'Austria', flag: '🇦🇹', cityHint: 'Vienna', soliSpiritFile: 'Austria.txt', radikalFile: 'Austria.txt', f0rc3File: 'Austria.txt', continent: 'EU' },
+  { code: 'BE', nameVi: 'Bỉ', nameEn: 'Belgium', flag: '🇧🇪', cityHint: 'Brussels', soliSpiritFile: 'Belgium.txt', radikalFile: 'Belgium.txt', f0rc3File: 'Belgium.txt', continent: 'EU' },
+  { code: 'CZ', nameVi: 'Séc', nameEn: 'Czechia', flag: '🇨🇿', cityHint: 'Prague', soliSpiritFile: 'Czechia.txt', radikalFile: 'Czechia.txt', f0rc3File: 'Czechia.txt', continent: 'EU' },
+  { code: 'IE', nameVi: 'Ireland', nameEn: 'Ireland', flag: '🇮🇪', cityHint: 'Dublin', soliSpiritFile: 'Ireland.txt', radikalFile: 'Ireland.txt', f0rc3File: 'Ireland.txt', continent: 'EU' },
+  { code: 'PT', nameVi: 'Bồ Đào Nha', nameEn: 'Portugal', flag: '🇵🇹', cityHint: 'Lisbon', soliSpiritFile: 'Portugal.txt', radikalFile: 'Portugal.txt', f0rc3File: 'Portugal.txt', continent: 'EU' },
+  { code: 'RO', nameVi: 'Romania', nameEn: 'Romania', flag: '🇷🇴', cityHint: 'Bucharest', soliSpiritFile: 'Romania.txt', radikalFile: 'Romania.txt', f0rc3File: 'Romania.txt', continent: 'EU' },
+  { code: 'HU', nameVi: 'Hungary', nameEn: 'Hungary', flag: '🇭🇺', cityHint: 'Budapest', soliSpiritFile: 'Hungary.txt', radikalFile: 'Hungary.txt', f0rc3File: 'Hungary.txt', continent: 'EU' },
+  { code: 'BG', nameVi: 'Bulgaria', nameEn: 'Bulgaria', flag: '🇧🇬', cityHint: 'Sofia', soliSpiritFile: 'Bulgaria.txt', radikalFile: 'Bulgaria.txt', f0rc3File: 'Bulgaria.txt', continent: 'EU' },
+  { code: 'GR', nameVi: 'Hy Lạp', nameEn: 'Greece', flag: '🇬🇷', cityHint: 'Athens', soliSpiritFile: 'Greece.txt', radikalFile: 'Greece.txt', f0rc3File: 'Greece.txt', continent: 'EU' },
+  { code: 'LT', nameVi: 'Litva', nameEn: 'Lithuania', flag: '🇱🇹', cityHint: 'Vilnius', soliSpiritFile: 'Lithuania.txt', radikalFile: 'Lithuania.txt', f0rc3File: 'Lithuania.txt', continent: 'EU' },
+  { code: 'LV', nameVi: 'Latvia', nameEn: 'Latvia', flag: '🇱🇻', cityHint: 'Riga', soliSpiritFile: 'Latvia.txt', radikalFile: 'Latvia.txt', f0rc3File: 'Latvia.txt', continent: 'EU' },
+  { code: 'EE', nameVi: 'Estonia', nameEn: 'Estonia', flag: '🇪🇪', cityHint: 'Tallinn', soliSpiritFile: 'Estonia.txt', radikalFile: 'Estonia.txt', f0rc3File: 'Estonia.txt', continent: 'EU' },
+  { code: 'HR', nameVi: 'Croatia', nameEn: 'Croatia', flag: '🇭🇷', cityHint: 'Zagreb', soliSpiritFile: 'Croatia.txt', radikalFile: 'Croatia.txt', f0rc3File: 'Croatia.txt', continent: 'EU' },
+  { code: 'SK', nameVi: 'Slovakia', nameEn: 'Slovakia', flag: '🇸🇰', cityHint: 'Bratislava', soliSpiritFile: 'Slovakia.txt', radikalFile: 'Slovakia.txt', f0rc3File: 'Slovakia.txt', continent: 'EU' },
+  { code: 'SI', nameVi: 'Slovenia', nameEn: 'Slovenia', flag: '🇸🇮', cityHint: 'Ljubljana', soliSpiritFile: 'Slovenia.txt', radikalFile: 'Slovenia.txt', f0rc3File: 'Slovenia.txt', continent: 'EU' },
+  { code: 'LU', nameVi: 'Luxembourg', nameEn: 'Luxembourg', flag: '🇱🇺', cityHint: 'Luxembourg', soliSpiritFile: 'Luxembourg.txt', radikalFile: 'Luxembourg.txt', f0rc3File: 'Luxembourg.txt', continent: 'EU' },
+  { code: 'RS', nameVi: 'Serbia', nameEn: 'Serbia', flag: '🇷🇸', cityHint: 'Belgrade', soliSpiritFile: 'Serbia.txt', radikalFile: 'Serbia.txt', f0rc3File: 'Serbia.txt', continent: 'EU' },
+  { code: 'MD', nameVi: 'Moldova', nameEn: 'Moldova', flag: '🇲🇩', cityHint: 'Chisinau', soliSpiritFile: 'Moldova.txt', radikalFile: 'Moldova.txt', f0rc3File: 'Moldova.txt', continent: 'EU' },
+  { code: 'IS', nameVi: 'Iceland', nameEn: 'Iceland', flag: '🇮🇸', cityHint: 'Reykjavik', soliSpiritFile: 'Iceland.txt', radikalFile: 'Iceland.txt', f0rc3File: 'Iceland.txt', continent: 'EU' },
+  { code: 'AL', nameVi: 'Albania', nameEn: 'Albania', flag: '🇦🇱', cityHint: 'Tirana', soliSpiritFile: 'Albania.txt', radikalFile: 'Albania.txt', f0rc3File: 'Albania.txt', continent: 'EU' },
+  { code: 'RU', nameVi: 'Nga', nameEn: 'Russia', flag: '🇷🇺', cityHint: 'Moscow', soliSpiritFile: 'Russia.txt', radikalFile: 'Russia.txt', f0rc3File: 'Russia.txt', continent: 'EU' },
 
   // North America (3)
-  { code: 'US', nameVi: 'Hoa Kỳ', nameEn: 'United States', flag: '🇺🇸', cityHint: 'New York / LA', soliSpiritFile: 'United_States.txt', continent: 'NA' },
-  { code: 'CA', nameVi: 'Canada', nameEn: 'Canada', flag: '🇨🇦', cityHint: 'Toronto', soliSpiritFile: 'Canada.txt', continent: 'NA' },
-  { code: 'MX', nameVi: 'Mexico', nameEn: 'Mexico', flag: '🇲🇽', cityHint: 'Mexico City', soliSpiritFile: 'Mexico.txt', continent: 'NA' },
+  { code: 'US', nameVi: 'Hoa Kỳ', nameEn: 'United States', flag: '🇺🇸', cityHint: 'New York / LA', soliSpiritFile: 'United_States.txt', radikalFile: 'United_States.txt', f0rc3File: 'United_States.txt', continent: 'NA' },
+  { code: 'CA', nameVi: 'Canada', nameEn: 'Canada', flag: '🇨🇦', cityHint: 'Toronto', soliSpiritFile: 'Canada.txt', radikalFile: 'Canada.txt', f0rc3File: 'Canada.txt', continent: 'NA' },
+  { code: 'MX', nameVi: 'Mexico', nameEn: 'Mexico', flag: '🇲🇽', cityHint: 'Mexico City', soliSpiritFile: 'Mexico.txt', radikalFile: 'Mexico.txt', f0rc3File: 'Mexico.txt', continent: 'NA' },
 
-  // South America (3)
-  { code: 'BR', nameVi: 'Brazil', nameEn: 'Brazil', flag: '🇧🇷', cityHint: 'São Paulo', soliSpiritFile: 'Brazil.txt', continent: 'SA' },
-  { code: 'AR', nameVi: 'Argentina', nameEn: 'Argentina', flag: '🇦🇷', cityHint: 'Buenos Aires', soliSpiritFile: 'Argentina.txt', continent: 'SA' },
-  { code: 'CO', nameVi: 'Colombia', nameEn: 'Colombia', flag: '🇨🇴', cityHint: 'Bogotá', soliSpiritFile: 'Colombia.txt', continent: 'SA' },
+  // South America (5)
+  { code: 'BR', nameVi: 'Brazil', nameEn: 'Brazil', flag: '🇧🇷', cityHint: 'São Paulo', soliSpiritFile: 'Brazil.txt', radikalFile: 'Brazil.txt', f0rc3File: 'Brazil.txt', continent: 'SA' },
+  { code: 'AR', nameVi: 'Argentina', nameEn: 'Argentina', flag: '🇦🇷', cityHint: 'Buenos Aires', soliSpiritFile: 'Argentina.txt', radikalFile: 'Argentina.txt', f0rc3File: 'Argentina.txt', continent: 'SA' },
+  { code: 'CO', nameVi: 'Colombia', nameEn: 'Colombia', flag: '🇨🇴', cityHint: 'Bogotá', soliSpiritFile: 'Colombia.txt', radikalFile: 'Colombia.txt', f0rc3File: 'Colombia.txt', continent: 'SA' },
+  { code: 'CL', nameVi: 'Chile', nameEn: 'Chile', flag: '🇨🇱', cityHint: 'Santiago', soliSpiritFile: 'Chile.txt', radikalFile: 'Chile.txt', f0rc3File: 'Chile.txt', continent: 'SA' },
+  { code: 'PE', nameVi: 'Peru', nameEn: 'Peru', flag: '🇵🇪', cityHint: 'Lima', soliSpiritFile: 'Peru.txt', radikalFile: 'Peru.txt', f0rc3File: 'Peru.txt', continent: 'SA' },
 
   // Africa (3)
-  { code: 'ZA', nameVi: 'Nam Phi', nameEn: 'South Africa', flag: '🇿🇦', cityHint: 'Johannesburg', soliSpiritFile: 'South_Africa.txt', continent: 'AF' },
-  { code: 'EG', nameVi: 'Ai Cập', nameEn: 'Egypt', flag: '🇪🇬', cityHint: 'Cairo', soliSpiritFile: 'Egypt.txt', continent: 'AF' },
-  { code: 'NG', nameVi: 'Nigeria', nameEn: 'Nigeria', flag: '🇳🇬', cityHint: 'Lagos', soliSpiritFile: 'Nigeria.txt', continent: 'AF' },
+  { code: 'ZA', nameVi: 'Nam Phi', nameEn: 'South Africa', flag: '🇿🇦', cityHint: 'Johannesburg', soliSpiritFile: 'South_Africa.txt', radikalFile: 'South_Africa.txt', f0rc3File: 'South_Africa.txt', continent: 'AF' },
+  { code: 'EG', nameVi: 'Ai Cập', nameEn: 'Egypt', flag: '🇪🇬', cityHint: 'Cairo', soliSpiritFile: 'Egypt.txt', radikalFile: 'Egypt.txt', f0rc3File: 'Egypt.txt', continent: 'AF' },
+  { code: 'NG', nameVi: 'Nigeria', nameEn: 'Nigeria', flag: '🇳🇬', cityHint: 'Lagos', soliSpiritFile: 'Nigeria.txt', radikalFile: 'Nigeria.txt', f0rc3File: 'Nigeria.txt', continent: 'AF' },
 
-  // Oceania & Pacific (3)
-  { code: 'AU', nameVi: 'Úc', nameEn: 'Australia', flag: '🇦🇺', cityHint: 'Sydney', soliSpiritFile: 'Australia.txt', continent: 'OC' },
-  { code: 'NZ', nameVi: 'New Zealand', nameEn: 'New Zealand', flag: '🇳🇿', cityHint: 'Auckland', soliSpiritFile: 'New_Zealand.txt', continent: 'OC' },
-  { code: 'ID', nameVi: 'Indonesia', nameEn: 'Indonesia', flag: '🇮🇩', cityHint: 'Jakarta / Bali', soliSpiritFile: 'Indonesia.txt', continent: 'OC' }
+  // Oceania (2)
+  { code: 'AU', nameVi: 'Úc', nameEn: 'Australia', flag: '🇦🇺', cityHint: 'Sydney', soliSpiritFile: 'Australia.txt', radikalFile: 'Australia.txt', f0rc3File: 'Australia.txt', continent: 'OC' },
+  { code: 'NZ', nameVi: 'New Zealand', nameEn: 'New Zealand', flag: '🇳🇿', cityHint: 'Auckland', soliSpiritFile: 'New_Zealand.txt', radikalFile: 'New_Zealand.txt', f0rc3File: 'New_Zealand.txt', continent: 'OC' }
 ];
 
 export const COUNTRY_MAP = Object.fromEntries(SUPPORTED_COUNTRIES.map((c) => [c.code, c]));

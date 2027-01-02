@@ -25,8 +25,10 @@ namespace AeroGateDesktop
     {
         private const string SOLISPIRIT_BASE = "https://raw.githubusercontent.com/SoliSpirit/v2ray-configs/main/Countries";
         private const string RADIKAL_BASE = "https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/Countries";
+        private const string F0RC3_COUNTRY_BASE = "https://raw.githubusercontent.com/F0rc3Run/F0rc3Run/main/splitted-by-country";
         private const string F0RC3RUN_URL = "https://raw.githubusercontent.com/F0rc3Run/F0rc3Run/main/Best-Results/proxies.txt";
-        private const string BARRYFAR_URL = "https://raw.githubusercontent.com/barry-far/V2ray-config/main/All_Configs_Sub.txt";
+        private const string TESTED_URL = "https://raw.githubusercontent.com/MohammadBahemmat/V2ray-Collector/main/Tested.txt";
+        private const string BARRYFAR_URL = "https://raw.githubusercontent.com/barry-far/V2ray-Config/main/All_Configs_Sub.txt";
         private const string STEAM_PROBE_URL = "https://store.steampowered.com/favicon.ico";
         private const string FALLBACK_PROBE_URL = "https://www.gstatic.com/generate_204";
         private const string GEO_TRACE_URL = "https://www.cloudflare.com/cdn-cgi/trace";
@@ -56,6 +58,7 @@ namespace AeroGateDesktop
         private readonly ConcurrentDictionary<string, CountryPingSummary> _countryPings = new ConcurrentDictionary<string, CountryPingSummary>();
 
         private Tuple<DateTime, List<string>> _f0rc3Cache;
+        private Tuple<DateTime, List<string>> _testedCache;
         private Tuple<DateTime, List<string>> _barryCache;
         private readonly object _feedLock = new object();
         private readonly object _procLock = new object();
@@ -463,6 +466,20 @@ namespace AeroGateDesktop
             return lines;
         }
 
+        private async Task<List<string>> GetTestedLinesAsync()
+        {
+            lock (_feedLock)
+            {
+                if (_testedCache != null && (DateTime.UtcNow - _testedCache.Item1).TotalMinutes < 10)
+                    return _testedCache.Item2;
+            }
+            string txt = await FetchTextAsync(TESTED_URL, 8000).ConfigureAwait(false);
+            if (string.IsNullOrWhiteSpace(txt)) return new List<string>();
+            var lines = DecodeSubscriptionLines(txt);
+            lock (_feedLock) { _testedCache = Tuple.Create(DateTime.UtcNow, lines); }
+            return lines;
+        }
+
         private async Task<List<string>> GetBarryFarLinesAsync()
         {
             lock (_feedLock)
@@ -490,18 +507,19 @@ namespace AeroGateDesktop
             CountryInfo country;
             if (!Catalog.CountryMap.TryGetValue(countryCode, out country)) return custom;
 
-            string radikalFile = country.SoliSpiritFile == "T%C3%BCrkiye.txt" ? "Turkey.txt" : country.SoliSpiritFile;
             string[] kws = Catalog.CountryKeywords(countryCode);
 
-            var tSoli = FetchTextAsync(SOLISPIRIT_BASE + "/" + country.SoliSpiritFile, 7500);
-            var tRad = FetchTextAsync(RADIKAL_BASE + "/" + radikalFile, 7500);
-            var tF0 = GetF0rc3RunLinesAsync();
-            await Task.WhenAll(tSoli, tRad, tF0).ConfigureAwait(false);
+            // Resilient 5-Repo Pull: F0rc3Run (per-country + Best) + 0xRadikal + SoliSpirit in parallel
+            var tF0C = FetchTextAsync(F0RC3_COUNTRY_BASE + "/" + country.F0rc3File, 7000);
+            var tRad = FetchTextAsync(RADIKAL_BASE + "/" + country.RadikalFile, 7000);
+            var tSoli = FetchTextAsync(SOLISPIRIT_BASE + "/" + country.SoliSpiritFile, 7000);
+            var tF0Best = GetF0rc3RunLinesAsync();
+            await Task.WhenAll(tF0C, tRad, tSoli, tF0Best).ConfigureAwait(false);
 
             var fetched = new List<VpnNode>();
 
-            // 1. Curated F0rc3Run matches first (high real-geo accuracy)
-            foreach (string line in tF0.Result)
+            // 1. Curated F0rc3Run Best-Results matches first
+            foreach (string line in tF0Best.Result)
             {
                 int hashIdx = line.IndexOf('#');
                 if (hashIdx < 0) continue;
@@ -514,8 +532,13 @@ namespace AeroGateDesktop
                 }
             }
 
-            // 2. SoliSpirit + 0xRadikal country lists
-            var pairList = new[] { Tuple.Create("SoliSpirit", tSoli.Result), Tuple.Create("0xRadikal", tRad.Result) };
+            // 2. Three independent per-country repos (F0rc3Run + 0xRadikal + SoliSpirit)
+            var pairList = new[]
+            {
+                Tuple.Create("F0rc3Run", tF0C.Result),
+                Tuple.Create("0xRadikal", tRad.Result),
+                Tuple.Create("SoliSpirit", tSoli.Result)
+            };
             foreach (var pair in pairList)
             {
                 if (string.IsNullOrWhiteSpace(pair.Item2)) continue;
@@ -530,25 +553,32 @@ namespace AeroGateDesktop
                 }
             }
 
-            // 3. Supplement barry-far if distinct /24 subnets < 12
+            // 3. Long-term resilience fallback: MohammadBahemmat/Tested.txt + barry-far if distinct /24 subnets < 10
             int uniqueSubnets = fetched.Select(n => Subnet24Key(n.Host)).Distinct().Count();
-            if (uniqueSubnets < 12)
+            if (uniqueSubnets < 10)
             {
-                var barryLines = await GetBarryFarLinesAsync().ConfigureAwait(false);
-                foreach (string line in barryLines)
+                var tTested = GetTestedLinesAsync();
+                var tBarry = GetBarryFarLinesAsync();
+                await Task.WhenAll(tTested, tBarry).ConfigureAwait(false);
+                var extras = new[] { Tuple.Create("Tested", tTested.Result), Tuple.Create("BarryFar", tBarry.Result) };
+                foreach (var ex in extras)
                 {
-                    int hashIdx = line.IndexOf('#');
-                    if (hashIdx < 0) continue;
-                    string decodedHash = SafeUnescape(line.Substring(hashIdx + 1));
-                    if (kws.Any(k => decodedHash.IndexOf(k, StringComparison.OrdinalIgnoreCase) >= 0))
+                    foreach (string line in ex.Item2)
                     {
-                        var node = ParseShareUri(line, countryCode, "BarryFar", false);
-                        if (node != null && BuildOutboundObject(node) != null)
+                        int hashIdx = line.IndexOf('#');
+                        if (hashIdx < 0) continue;
+                        string decodedHash = SafeUnescape(line.Substring(hashIdx + 1));
+                        if (kws.Any(k => decodedHash.IndexOf(k, StringComparison.OrdinalIgnoreCase) >= 0))
                         {
-                            fetched.Add(node);
-                            if (fetched.Count >= 220) break;
+                            var node = ParseShareUri(line, countryCode, ex.Item1, false);
+                            if (node != null && BuildOutboundObject(node) != null)
+                            {
+                                fetched.Add(node);
+                                if (fetched.Count >= 220) break;
+                            }
                         }
                     }
+                    if (fetched.Count >= 220) break;
                 }
             }
 
@@ -562,8 +592,8 @@ namespace AeroGateDesktop
 
         public async Task<Dictionary<string, CountryPingSummary>> MeasureAllCountriesPingAsync(bool forceRefresh)
         {
-            var fetchSem = new SemaphoreSlim(8);
-            var pingSem = new SemaphoreSlim(64);
+            var fetchSem = new SemaphoreSlim(12);
+            var pingSem = new SemaphoreSlim(80);
 
             var tasks = Catalog.Countries.Select(async c =>
             {
@@ -578,8 +608,8 @@ namespace AeroGateDesktop
                     return;
                 }
 
-                var sample = SelectDiverseSample(pool, 12);
-                var measured = await SweepTcpAsync(sample, 950, pingSem).ConfigureAwait(false);
+                var sample = SelectDiverseSample(pool, 8);
+                var measured = await SweepTcpAsync(sample, 850, pingSem).ConfigureAwait(false);
                 var alive = measured.Where(n => n.LatencyMs < 9000).OrderBy(n => n.LatencyMs).ToList();
 
                 if (alive.Count > 0)

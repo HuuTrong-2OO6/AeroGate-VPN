@@ -61,6 +61,7 @@ namespace AeroGateDesktop
         // Tab 1: VPN (2-Column Balanced Split)
         private RoundedCard _cardHero;
         private Panel _powerPanel;
+        private PictureBox _picHeroFlag;
         private Label _lblHeroStatus;
         private Label _lblHeroSub;
         private Label _lblIpPill;
@@ -119,10 +120,15 @@ namespace AeroGateDesktop
         private RoundedButton _btnClearWallpaper;
         private Label _lblDimTitle;
         private TrackBar _trkDim;
+        private Label _lblContrastBadge;
         private Label _lblContrastNote;
 
         private RoundedCard _cardPalettesRight;
+        private Label _lblTextColorsTitle;
+        private FlowLayoutPanel _textSwatchesFlow;
+        private RoundedButton _btnCustomTextColor;
         private Label _lblPalettesTitle;
+        private RoundedButton _btnCustomAccentColor;
         private FlowLayoutPanel _palettesFlow;
 
         // Tray & Timer
@@ -187,12 +193,18 @@ namespace AeroGateDesktop
             FormClosing += OnFormClosing;
         }
 
-        public void PrepareForScreenshot(int tabIndex, string forceThemeMode, string forcePalette)
+        public void PrepareForScreenshot(int tabIndex, string forceThemeMode, string forcePalette, string wallpaperPath = null)
         {
+            if (wallpaperPath != null)
+            {
+                _engine.Settings.WallpaperPath = wallpaperPath;
+                LoadWallpaperFromSettings();
+            }
             if (!string.IsNullOrEmpty(forceThemeMode))
             {
                 _engine.Settings.ThemeMode = forceThemeMode;
                 if (!string.IsNullOrEmpty(forcePalette)) _engine.Settings.AccentPalette = forcePalette;
+                _engine.Settings.TextColorMode = "auto";
                 RecomputeTheme();
                 ApplyThemeToControls();
             }
@@ -259,7 +271,7 @@ namespace AeroGateDesktop
                 var analyzed = ThemeManager.AnalyzeWallpaperContrast(_wallpaperImage);
                 isDark = analyzed.Item1;
             }
-            _theme = ThemeManager.BuildTheme(isDark, _engine.Settings.AccentPalette, _wallpaperImage != null);
+            _theme = ThemeManager.BuildTheme(isDark, _engine.Settings.AccentPalette, _wallpaperImage != null, _engine.Settings, _wallpaperImage);
         }
 
         // -------------------- Layout Construction --------------------
@@ -438,11 +450,18 @@ namespace AeroGateDesktop
             _powerPanel.Paint += PaintPowerButton;
             _powerPanel.Click += (s, e) => OnPowerClick();
 
+            _picHeroFlag = new PictureBox
+            {
+                Size = new Size(42, 28),
+                SizeMode = PictureBoxSizeMode.Zoom,
+                BackColor = Color.Transparent
+            };
+
             _lblHeroStatus = new Label
             {
-                Text = "Ready · Japan",
+                Text = "Ready · Vietnam",
                 UseMnemonic = false,
-                Font = new Font("Segoe UI", 13f, FontStyle.Bold),
+                Font = new Font("Segoe UI", 12.5f, FontStyle.Bold),
                 TextAlign = ContentAlignment.MiddleCenter,
                 BackColor = Color.Transparent
             };
@@ -479,17 +498,18 @@ namespace AeroGateDesktop
             _btnCheckIp.Click += (s, e) => TriggerCheckIp();
             _heroBtnWrap.Controls.AddRange(new Control[] { _btnSwitchNode, _btnCheckIp });
 
-            _cardHero.Controls.AddRange(new Control[] { _powerPanel, _lblHeroStatus, _lblHeroSub, _lblIpPill, _lblError, _heroBtnWrap });
+            _cardHero.Controls.AddRange(new Control[] { _powerPanel, _picHeroFlag, _lblHeroStatus, _lblHeroSub, _lblIpPill, _lblError, _heroBtnWrap });
             _cardHero.Resize += (s, e) =>
             {
                 int w = _cardHero.ClientSize.Width;
-                int topPad = Math.Max(22, (_cardHero.ClientSize.Height - 280) / 2);
+                int topPad = Math.Max(14, (_cardHero.ClientSize.Height - 310) / 2);
                 _powerPanel.Location = new Point((w - _powerPanel.Width) / 2, topPad);
-                _lblHeroStatus.SetBounds(12, topPad + 118, w - 24, 28);
-                _lblHeroSub.SetBounds(12, topPad + 148, w - 24, 34);
-                _lblIpPill.SetBounds(18, topPad + 186, w - 36, 26);
-                _lblError.SetBounds(14, topPad + 184, w - 28, 34);
-                _heroBtnWrap.SetBounds((w - 266) / 2, topPad + 224, 266, 36);
+                _picHeroFlag.Location = new Point((w - _picHeroFlag.Width) / 2, topPad + 116);
+                _lblHeroStatus.SetBounds(12, topPad + 150, w - 24, 28);
+                _lblHeroSub.SetBounds(12, topPad + 180, w - 24, 34);
+                _lblIpPill.SetBounds(18, topPad + 216, w - 36, 26);
+                _lblError.SetBounds(14, topPad + 214, w - 28, 34);
+                _heroBtnWrap.SetBounds((w - 266) / 2, topPad + 252, 266, 36);
             };
 
             var spacer = new Panel { Dock = DockStyle.Bottom, Height = 12, BackColor = Color.Transparent };
@@ -564,7 +584,7 @@ namespace AeroGateDesktop
             var headRow = new Panel { Dock = DockStyle.Top, Height = 32, BackColor = Color.Transparent };
             _lblCountriesTitle = new Label
             {
-                Text = "29 Countries (Near -> Far)",
+                Text = "66 Countries (Near -> Far)",
                 UseMnemonic = false,
                 Dock = DockStyle.Left,
                 AutoSize = true,
@@ -777,40 +797,84 @@ namespace AeroGateDesktop
             _trkDim.Scroll += (s, e) =>
             {
                 _engine.Settings.WallpaperDimPercent = _trkDim.Value;
-                bool isVi = _engine.Settings.Language == "vi";
-                _lblDimTitle.Text = (isVi ? "\u0110\u1ED9 m\u1EDD l\u1EDBp ph\u1EE7 \u1EA3nh n\u1EC1n: " : "Wallpaper Contrast Overlay: ") + _trkDim.Value + "%";
                 _engine.SaveSettings();
-                Invalidate();
+                RecomputeTheme();
+                ApplyThemeToControls();
+                Invalidate(true);
+            };
+
+            _lblContrastBadge = new Label
+            {
+                Text = "WCAG Contrast: 14.5:1 (AAA)",
+                UseMnemonic = false,
+                Font = new Font("Segoe UI", 9.2f, FontStyle.Bold),
+                Location = new Point(16, 298),
+                Size = new Size(340, 24),
+                BackColor = Color.Transparent
             };
 
             _lblContrastNote = new Label
             {
-                Text = "Tip: Choosing a wallpaper automatically analyzes its brightness & dominant color to recommend the best Light/Dark mode and high-contrast color palette.",
+                Text = "Tip: Choosing any wallpaper automatically calculates the highest-contrast text color (WCAG AAA) or lets you pick your own color on the right.",
                 UseMnemonic = false,
-                Font = new Font("Segoe UI", 8.5f),
-                Location = new Point(16, 306),
-                Size = new Size(338, 72),
+                Font = new Font("Segoe UI", 8.4f),
+                Location = new Point(16, 326),
+                Size = new Size(338, 76),
                 BackColor = Color.Transparent
             };
 
             _cardWallpaperLeft.Controls.AddRange(new Control[] {
                 _lblThemeModeTitle, _btnModeDark, _btnModeLight, _btnModeAuto,
                 _lblWallpaperTitle, _lblWallpaperName, _btnPickWallpaper, _btnClearWallpaper,
-                _lblDimTitle, _trkDim, _lblContrastNote
+                _lblDimTitle, _trkDim, _lblContrastBadge, _lblContrastNote
             });
             leftCol.Controls.Add(_cardWallpaperLeft);
 
-            // RIGHT COLUMN: 6 Contrast Color Palettes
+            // RIGHT COLUMN: Text Contrast Color Picker + 6 Accent Palettes + Custom Accent Picker
             _cardPalettesRight = new RoundedCard { Dock = DockStyle.Fill, CornerRadius = 16, Padding = new Padding(16, 14, 16, 14) };
+
+            var textHead = new Panel { Dock = DockStyle.Top, Height = 30, BackColor = Color.Transparent };
+            _lblTextColorsTitle = new Label
+            {
+                Text = "Text Color (Auto WCAG Contrast or Custom)",
+                UseMnemonic = false,
+                Dock = DockStyle.Left,
+                AutoSize = true,
+                Font = new Font("Segoe UI", 10f, FontStyle.Bold),
+                BackColor = Color.Transparent,
+                Padding = new Padding(0, 4, 0, 0)
+            };
+            _btnCustomTextColor = new RoundedButton { Text = "Custom Text...", CornerRadius = 8, Dock = DockStyle.Right, Width = 114, Font = new Font("Segoe UI", 8f, FontStyle.Bold) };
+            _btnCustomTextColor.Click += (s, e) => PickCustomTextColor();
+            textHead.Controls.Add(_lblTextColorsTitle);
+            textHead.Controls.Add(_btnCustomTextColor);
+
+            _textSwatchesFlow = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Top,
+                Height = 76,
+                FlowDirection = FlowDirection.LeftToRight,
+                WrapContents = true,
+                BackColor = Color.Transparent,
+                Padding = new Padding(0, 6, 0, 4)
+            };
+
+            var palHead = new Panel { Dock = DockStyle.Top, Height = 32, BackColor = Color.Transparent, Padding = new Padding(0, 4, 0, 0) };
             _lblPalettesTitle = new Label
             {
-                Text = "Contrast Color Palettes (Match Your Wallpaper)",
+                Text = "Accent & Surface Palettes",
                 UseMnemonic = false,
-                Dock = DockStyle.Top,
-                Height = 30,
-                Font = new Font("Segoe UI", 10.5f, FontStyle.Bold),
-                BackColor = Color.Transparent
+                Dock = DockStyle.Left,
+                AutoSize = true,
+                Font = new Font("Segoe UI", 10f, FontStyle.Bold),
+                BackColor = Color.Transparent,
+                Padding = new Padding(0, 3, 0, 0)
             };
+            _btnCustomAccentColor = new RoundedButton { Text = "Custom Accent...", CornerRadius = 8, Dock = DockStyle.Right, Width = 122, Font = new Font("Segoe UI", 8f, FontStyle.Bold) };
+            _btnCustomAccentColor.Click += (s, e) => PickCustomAccentColor();
+            palHead.Controls.Add(_lblPalettesTitle);
+            palHead.Controls.Add(_btnCustomAccentColor);
+
             _palettesFlow = new FlowLayoutPanel
             {
                 Dock = DockStyle.Fill,
@@ -818,12 +882,14 @@ namespace AeroGateDesktop
                 WrapContents = true,
                 AutoScroll = true,
                 BackColor = Color.Transparent,
-                Padding = new Padding(0, 8, 0, 0)
+                Padding = new Padding(0, 6, 0, 0)
             };
             _palettesFlow.Resize += (s, e) => RebuildPaletteCards();
 
             _cardPalettesRight.Controls.Add(_palettesFlow);
-            _cardPalettesRight.Controls.Add(_lblPalettesTitle);
+            _cardPalettesRight.Controls.Add(palHead);
+            _cardPalettesRight.Controls.Add(_textSwatchesFlow);
+            _cardPalettesRight.Controls.Add(textHead);
 
             root.Controls.Add(_cardPalettesRight);
             root.Controls.Add(leftCol);
@@ -855,6 +921,7 @@ namespace AeroGateDesktop
                     var analyzed = ThemeManager.AnalyzeWallpaperContrast(_wallpaperImage);
                     _engine.Settings.ThemeMode = analyzed.Item1 ? "dark" : "light";
                     _engine.Settings.AccentPalette = analyzed.Item2;
+                    _engine.Settings.TextColorMode = "auto"; // Auto-calculate highest-contrast WCAG text color!
                 }
                 _engine.SaveSettings();
                 RecomputeTheme();
@@ -863,74 +930,163 @@ namespace AeroGateDesktop
             }
         }
 
-        private void RebuildPaletteCards()
+        private void PickCustomTextColor()
         {
-            _palettesFlow.Controls.Clear();
-            bool isVi = _engine.Settings.Language == "vi";
-            int cardW = Math.Max(195, (_palettesFlow.ClientSize.Width - 20) / 2);
-
-            foreach (var pal in ThemeManager.Palettes)
+            using (var cd = new ColorDialog { Color = _theme.TextPrimary, FullOpen = true })
             {
-                var p = pal;
-                bool active = p.Id.Equals(_theme.PaletteId, StringComparison.OrdinalIgnoreCase);
-                Color swAccent = _theme.IsDark ? p.AccentDark : p.AccentLight;
-                Color swTint = _theme.IsDark ? p.SurfaceTintDark : p.SurfaceTintLight;
+                if (cd.ShowDialog(this) != DialogResult.OK) return;
+                _engine.Settings.TextColorMode = "custom";
+                _engine.Settings.CustomTextHex = ThemeManager.ToHexColor(cd.Color);
+                _engine.SaveSettings();
+                RecomputeTheme();
+                ApplyThemeToControls();
+                RefreshAllUi();
+            }
+        }
 
-                var card = new RoundedCard
-                {
-                    Size = new Size(cardW, 88),
-                    CornerRadius = 12,
-                    FillColor = Color.FromArgb(_theme.CardAlpha, active ? ThemeManager.Blend(swTint, swAccent, 0.16f) : _theme.CardBg),
-                    BorderColor = active ? swAccent : _theme.Border,
-                    BorderWidth = active ? 2f : 1f,
-                    Cursor = Cursors.Hand,
-                    Margin = new Padding(0, 0, 10, 10)
-                };
+        private void PickCustomAccentColor()
+        {
+            using (var cd = new ColorDialog { Color = _theme.Accent, FullOpen = true })
+            {
+                if (cd.ShowDialog(this) != DialogResult.OK) return;
+                _engine.Settings.AccentPalette = "custom";
+                _engine.Settings.CustomAccentHex = ThemeManager.ToHexColor(cd.Color);
+                _engine.SaveSettings();
+                RecomputeTheme();
+                ApplyThemeToControls();
+                RefreshAllUi();
+            }
+        }
 
-                var swatch = new Panel { Size = new Size(34, 34), Location = new Point(12, 14), BackColor = Color.Transparent };
-                swatch.Paint += (s, e) =>
+        private void RebuildTextSwatchButtons()
+        {
+            _textSwatchesFlow.Controls.Clear();
+            bool isVi = _engine.Settings.Language == "vi";
+            string curMode = (_engine.Settings.TextColorMode ?? "auto").ToLowerInvariant();
+            foreach (var sw in ThemeManager.TextSwatches)
+            {
+                var item = sw;
+                bool active = (curMode == item.Id);
+                string label = isVi ? item.NameVi : item.NameEn;
+                int w = Math.Max(78, TextRenderer.MeasureText(label, new Font("Segoe UI", 8f, FontStyle.Bold)).Width + 18);
+                var btn = new RoundedButton
                 {
-                    e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-                    using (var br = new SolidBrush(swAccent)) e.Graphics.FillEllipse(br, 2, 2, 28, 28);
-                    using (var pen = new Pen(_theme.TextPrimary, active ? 2f : 1f)) e.Graphics.DrawEllipse(pen, 2, 2, 28, 28);
+                    Text = label,
+                    CornerRadius = 9,
+                    Size = new Size(w, 29),
+                    Font = new Font("Segoe UI", 7.8f, active ? FontStyle.Bold : FontStyle.Regular),
+                    Margin = new Padding(0, 0, 6, 6)
                 };
-
-                var lblName = new Label
+                if (active) StylePrimaryButton(btn);
+                else
                 {
-                    Text = isVi ? p.NameVi : p.NameEn,
-                    UseMnemonic = false,
-                    Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
-                    ForeColor = active ? swAccent : _theme.TextPrimary,
-                    Location = new Point(54, 14),
-                    Size = new Size(cardW - 64, 20),
-                    BackColor = Color.Transparent
-                };
-                var lblHint = new Label
+                    Color fg = item.SwatchColor.IsEmpty ? _theme.Accent : item.SwatchColor;
+                    // Guarantee >= 4.5:1 contrast for every text swatch preview pill on both Dark & Light themes!
+                    if (!item.SwatchColor.IsEmpty && ThemeManager.WcagContrast(fg, _theme.InputBg) < 4.5)
+                    {
+                        bool swatchIsLight = ThemeManager.RelativeLuminance(fg) > 0.30;
+                        btn.FillColor = swatchIsLight ? Color.FromArgb(18, 28, 46) : Color.FromArgb(241, 245, 251);
+                        btn.HoverColor = swatchIsLight ? Color.FromArgb(30, 44, 68) : Color.White;
+                        btn.TextColor = fg;
+                        btn.BorderColor = swatchIsLight ? Color.FromArgb(56, 74, 104) : Color.FromArgb(185, 200, 222);
+                        btn.BorderWidth = 1f;
+                    }
+                    else StyleSecondaryButton(btn, fg);
+                }
+                btn.Click += (s, e) =>
                 {
-                    Text = isVi ? p.HintVi : p.HintEn,
-                    UseMnemonic = false,
-                    Font = new Font("Segoe UI", 7.8f),
-                    ForeColor = _theme.TextMuted,
-                    Location = new Point(54, 36),
-                    Size = new Size(cardW - 64, 38),
-                    BackColor = Color.Transparent
-                };
-
-                EventHandler pick = (s, e) =>
-                {
-                    _engine.Settings.AccentPalette = p.Id;
+                    _engine.Settings.TextColorMode = item.Id;
                     _engine.SaveSettings();
                     RecomputeTheme();
                     ApplyThemeToControls();
                     RefreshAllUi();
                 };
-                card.Click += pick;
-                swatch.Click += pick;
-                lblName.Click += pick;
-                lblHint.Click += pick;
+                _textSwatchesFlow.Controls.Add(btn);
+            }
+        }
 
-                card.Controls.AddRange(new Control[] { swatch, lblName, lblHint });
-                _palettesFlow.Controls.Add(card);
+        private bool _rebuildingPalettes;
+
+        private void RebuildPaletteCards()
+        {
+            if (_rebuildingPalettes || _palettesFlow == null) return;
+            _rebuildingPalettes = true;
+            _palettesFlow.SuspendLayout();
+            try
+            {
+                _palettesFlow.Controls.Clear();
+                bool isVi = _engine.Settings.Language == "vi";
+                int availW = Math.Max(400, _palettesFlow.ClientSize.Width);
+                int cardW = Math.Max(188, (availW - 18) / 2);
+
+                foreach (var pal in ThemeManager.Palettes)
+                {
+                    var p = pal;
+                    bool active = p.Id.Equals(_theme.PaletteId, StringComparison.OrdinalIgnoreCase);
+                    Color swAccent = _theme.IsDark ? p.AccentDark : p.AccentLight;
+                    Color swTint = _theme.IsDark ? p.SurfaceTintDark : p.SurfaceTintLight;
+
+                    var card = new RoundedCard
+                    {
+                        Size = new Size(cardW, 76),
+                        CornerRadius = 12,
+                        FillColor = Color.FromArgb(_theme.CardAlpha, active ? ThemeManager.Blend(swTint, swAccent, 0.16f) : _theme.CardBg),
+                        BorderColor = active ? swAccent : _theme.Border,
+                        BorderWidth = active ? 2f : 1f,
+                        Cursor = Cursors.Hand,
+                        Margin = new Padding(0, 0, 8, 8)
+                    };
+
+                    var swatch = new Panel { Size = new Size(32, 32), Location = new Point(12, 12), BackColor = Color.Transparent };
+                    swatch.Paint += (s, e) =>
+                    {
+                        e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                        using (var br = new SolidBrush(swAccent)) e.Graphics.FillEllipse(br, 2, 2, 26, 26);
+                        using (var pen = new Pen(_theme.TextPrimary, active ? 2f : 1f)) e.Graphics.DrawEllipse(pen, 2, 2, 26, 26);
+                    };
+
+                    var lblName = new Label
+                    {
+                        Text = isVi ? p.NameVi : p.NameEn,
+                        UseMnemonic = false,
+                        Font = new Font("Segoe UI", 9.3f, FontStyle.Bold),
+                        ForeColor = active ? swAccent : _theme.TextPrimary,
+                        Location = new Point(52, 11),
+                        Size = new Size(cardW - 60, 20),
+                        BackColor = Color.Transparent
+                    };
+                    var lblHint = new Label
+                    {
+                        Text = isVi ? p.HintVi : p.HintEn,
+                        UseMnemonic = false,
+                        Font = new Font("Segoe UI", 7.6f),
+                        ForeColor = _theme.TextMuted,
+                        Location = new Point(52, 32),
+                        Size = new Size(cardW - 60, 36),
+                        BackColor = Color.Transparent
+                    };
+
+                    EventHandler pick = (s, e) =>
+                    {
+                        _engine.Settings.AccentPalette = p.Id;
+                        _engine.SaveSettings();
+                        RecomputeTheme();
+                        ApplyThemeToControls();
+                        RefreshAllUi();
+                    };
+                    card.Click += pick;
+                    swatch.Click += pick;
+                    lblName.Click += pick;
+                    lblHint.Click += pick;
+
+                    card.Controls.AddRange(new Control[] { swatch, lblName, lblHint });
+                    _palettesFlow.Controls.Add(card);
+                }
+            }
+            finally
+            {
+                _palettesFlow.ResumeLayout(true);
+                _rebuildingPalettes = false;
             }
         }
 
@@ -1016,8 +1172,14 @@ namespace AeroGateDesktop
             _lblDimTitle.ForeColor = th.TextPrimary;
             _lblDimTitle.Text = (isViTheme ? "\u0110\u1ED9 m\u1EDD l\u1EDBp ph\u1EE7 \u1EA3nh n\u1EC1n: " : "Wallpaper Contrast Overlay: ") + _engine.Settings.WallpaperDimPercent + "%";
             _trkDim.BackColor = th.CardBg;
+            string wcagGrade = th.ContrastRatio >= 7.0 ? "AAA \u2713" : (th.ContrastRatio >= 4.5 ? "AA \u2713" : (isViTheme ? "Th\u1EA5p!" : "Low!"));
+            _lblContrastBadge.Text = (isViTheme ? "\u0110\u1ED9 t\u01B0\u01A1ng ph\u1EA3n ch\u1EEF: " : "Text Contrast (WCAG): ") + th.ContrastRatio.ToString("0.0") + ":1 (" + wcagGrade + ")";
+            _lblContrastBadge.ForeColor = th.ContrastRatio >= 7.0 ? th.Green : (th.ContrastRatio >= 4.5 ? th.Accent : th.Amber);
             _lblContrastNote.ForeColor = th.TextMuted;
+            _lblTextColorsTitle.ForeColor = th.TextPrimary;
             _lblPalettesTitle.ForeColor = th.TextPrimary;
+            StyleSecondaryButton(_btnCustomTextColor, th.Accent);
+            StyleSecondaryButton(_btnCustomAccentColor, th.Accent);
 
             string mode = (_engine.Settings.ThemeMode ?? "dark").ToLowerInvariant();
             StyleModeButton(_btnModeDark, mode == "dark");
@@ -1029,6 +1191,7 @@ namespace AeroGateDesktop
             UpdateTabStyles();
             RebuildContinentChips();
             RebuildDnsPresetCards();
+            RebuildTextSwatchButtons();
             RebuildPaletteCards();
             _headerBar.Invalidate();
             Invalidate(true);
@@ -1561,10 +1724,13 @@ namespace AeroGateDesktop
             _lblWallpaperTitle.Text = isVi ? "\u1EA2nh n\u1EC1n t\u00F9y ch\u1EC9nh" : "Custom Wallpaper Background";
             _btnPickWallpaper.Text = isVi ? "Ch\u1ECDn \u1EA3nh n\u1EC1n..." : "Choose Wallpaper Image...";
             _btnClearWallpaper.Text = isVi ? "X\u00F3a n\u1EC1n" : "Clear";
-            _lblPalettesTitle.Text = isVi ? "B\u1EA3ng m\u00E0u t\u01B0\u01A1ng ph\u1EA3n theo \u1EA3nh n\u1EC1n" : "Contrast Color Palettes (Match Your Wallpaper)";
+            _lblTextColorsTitle.Text = isVi ? "M\u00E0u ch\u1EEF (T\u1EF1 \u0111\u1ED9ng WCAG ho\u1EB7c t\u1EF1 ch\u1ECDn)" : "Text Color (Auto WCAG Contrast or Custom)";
+            _btnCustomTextColor.Text = isVi ? "M\u00E0u ch\u1EEF kh\u00E1c..." : "Custom Text...";
+            _lblPalettesTitle.Text = isVi ? "B\u1EA3ng m\u00E0u nh\u1EA5n & n\u1EC1n card" : "Accent & Surface Palettes";
+            _btnCustomAccentColor.Text = isVi ? "M\u00E0u nh\u1EA5n kh\u00E1c..." : "Custom Accent...";
             _lblContrastNote.Text = isVi
-                ? "M\u1EB9o: Khi ch\u1ECDn \u1EA3nh n\u1EC1n, app t\u1EF1 ph\u00E2n t\u00EDch \u0111\u1ED9 s\u00E1ng v\u00E0 t\u00F4ng m\u00E0u ch\u1EE7 \u0111\u1EA1o \u0111\u1EC3 ch\u1ECDn s\u1EB5n ch\u1EBF \u0111\u1ED9 S\u00E1ng/T\u1ED1i & b\u1EA3ng m\u00E0u d\u1EC5 \u0111\u1ECDc nh\u1EA5t."
-                : "Tip: Choosing a wallpaper automatically analyzes brightness & dominant hue to pick the clearest Light/Dark mode and contrast palette.";
+                ? "Khi b\u1EA1n ch\u1ECDn b\u1EA5t k\u1EF3 \u1EA3nh n\u1EC1n n\u00E0o, h\u1EC7 th\u1ED1ng t\u1EF1 t\u00EDnh \u0111\u1ED9 t\u01B0\u01A1ng ph\u1EA3n WCAG \u0111\u1EC3 ch\u1ECDn m\u00E0u ch\u1EEF d\u1EC5 nh\u00ECn nh\u1EA5t — ho\u1EB7c b\u1EA1n c\u00F3 th\u1EC3 t\u1EF1 ch\u1EC9nh m\u00E0u ch\u1EEF & m\u00E0u nh\u1EA5n b\u00EAn ph\u1EA3i."
+                : "Choosing any wallpaper automatically calculates WCAG high-contrast text colors, or you can pick custom text & accent colors on the right.";
 
             if (_miTrayShow != null)
             {
@@ -1595,6 +1761,7 @@ namespace AeroGateDesktop
             var tr = I18n.Get(_engine.Settings.Language);
             string code = (_engine.IsConnected && _engine.ActiveNode != null) ? _engine.ActiveNode.Country : _selectedCountry;
             string cName = I18n.CountryName(_engine.Settings.Language, code);
+            _picHeroFlag.Image = FlagRenderer.GetFlag(code, 42, 28);
 
             if (_engine.IsConnected && _engine.ActiveNode != null)
             {

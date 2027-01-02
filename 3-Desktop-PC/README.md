@@ -1,16 +1,17 @@
 # 💻 AeroGate VPN Desktop (`AeroGateVPN-PC.exe`) — Standalone Windows VPN & DNS App
 
-> **Edition 3 (Standalone Windows Desktop App — v1.0.0)** — A single self-contained **~13.6 MB** Windows application that embeds **Xray-core v26.12.31** directly inside the executable. **No Node.js, no browser extension, and no `.bat` scripts required!**
+> **Edition 3 (Standalone Windows Desktop App — v1.0.0)** — A single self-contained **~13.7 MB** Windows application that embeds **Xray-core v26.12.31** directly inside the executable. **No Node.js, no browser extension, and no `.bat` scripts required!**
 
 ---
 
 ## ⚡ Download & Run (1 Click)
 
-1. Download [**`AeroGateVPN-PC.exe` (v1.0.0)**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/download/v1.0.0/AeroGateVPN-PC.exe).
+1. Download [**`AeroGateVPN-PC.exe` (Latest)**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/latest/download/AeroGateVPN-PC.exe).
 2. Double-click **`AeroGateVPN-PC.exe`** — no installation required (fully portable; move it anywhere!).
-3. Accept the 1-time MIT License & Terms dialog, then use either tab:
-   - **Tab 1 — VPN (29 Countries):** Search or click any of the **29 countries** across 6 continents (incl. 🇻🇳 Vietnam, 🇺🇦 Ukraine, 🇯🇵 Japan, 🇺🇸 USA…) to connect with real exit-IP country verification (**Steam ✓** & accurate Steam currency like `UAH ₴`) and automatic **Windows System Proxy** for Steam Desktop, Chrome, Edge, Firefox & Discord.
+3. Use all 3 built-in tabs directly (no intrusive startup popups):
+   - **Tab 1 — VPN (66 Verified Countries with Full-Color Flags):** Search or click any of the **66 live-verified countries** across 6 continents (4-round live tested across 5 daily auto-updating GitHub repos) with crisp vector national flags, real exit-IP country verification (**Steam ✓** & accurate Steam currency like `UAH ₴`), and automatic **Windows System Proxy** for Steam Desktop, Chrome, Edge, Firefox & Discord.
    - **Tab 2 — DNS Changer:** Switch **Xray Tunnel DNS** (instant, no admin) OR **Windows Network Adapter DNS** (OS-wide even with VPN off) between **Cloudflare (`1.1.1.1`)**, **Google (`8.8.8.8`)**, **AdGuard AdBlock (`94.140.14.14`)**, **Quad9 (`9.9.9.9`)**, **Cisco OpenDNS (`208.67.222.222`)**, **Custom IPv4**, or **Reset to Auto (DHCP)** + **Test DNS Speed** + **Flush DNS Cache**.
+   - **Tab 3 — Appearance & Wallpaper Themes:** Light/Dark/Auto modes, choose any custom wallpaper image with **automatic WCAG AAA text contrast calculation**, quick contrast-tested text color swatches, full custom Text & Accent color pickers, and 6 accent palettes.
 
 ---
 

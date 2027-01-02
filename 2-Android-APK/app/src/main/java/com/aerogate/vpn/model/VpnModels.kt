@@ -12,52 +12,91 @@ data class CountryInfo(
     val flag: String,
     val cityHint: String,
     val soliSpiritFile: String,
-    val continent: String // AS, EU, NA, SA, AF, OC
+    val continent: String, // AS, EU, NA, SA, AF, OC
+    val radikalFile: String = soliSpiritFile,
+    val f0rc3File: String = radikalFile
 )
 
 val CONTINENT_CODES = listOf("ALL", "AS", "EU", "NA", "SA", "AF", "OC")
 
 val SUPPORTED_COUNTRIES = listOf(
-    // Asia (9)
-    CountryInfo("VN", "Việt Nam", "Vietnam", "\uD83C\uDDFB\uD83C\uDDF3", "Hanoi / HCMC", "Vietnam.txt", "AS"),
-    CountryInfo("JP", "Nhật Bản", "Japan", "\uD83C\uDDEF\uD83C\uDDF5", "Tokyo", "Japan.txt", "AS"),
-    CountryInfo("SG", "Singapore", "Singapore", "\uD83C\uDDF8\uD83C\uDDEC", "Singapore", "Singapore.txt", "AS"),
-    CountryInfo("HK", "Hồng Kông", "Hong Kong", "\uD83C\uDDED\uD83C\uDDF0", "Hong Kong", "Hong_Kong.txt", "AS"),
-    CountryInfo("KR", "Hàn Quốc", "South Korea", "\uD83C\uDDF0\uD83C\uDDF7", "Seoul", "South_Korea.txt", "AS"),
-    CountryInfo("TW", "Đài Loan", "Taiwan", "\uD83C\uDDF9\uD83C\uDDFC", "Taipei", "Taiwan.txt", "AS"),
-    CountryInfo("IN", "Ấn Độ", "India", "\uD83C\uDDEE\uD83C\uDDF3", "Mumbai", "India.txt", "AS"),
-    CountryInfo("TH", "Thái Lan", "Thailand", "\uD83C\uDDF9\uD83C\uDDED", "Bangkok", "Thailand.txt", "AS"),
-    CountryInfo("AE", "UAE (Dubai)", "UAE", "\uD83C\uDDE6\uD83C\uDDEA", "Dubai", "United_Arab_Emirates.txt", "AS"),
+    // Asia (18) — 4-round live verified across 5 auto-updating GitHub repos
+    CountryInfo("VN", "Việt Nam", "Vietnam", "🇻🇳", "Hanoi / HCMC", "Vietnam.txt", "AS"),
+    CountryInfo("JP", "Nhật Bản", "Japan", "🇯🇵", "Tokyo", "Japan.txt", "AS"),
+    CountryInfo("SG", "Singapore", "Singapore", "🇸🇬", "Singapore", "Singapore.txt", "AS"),
+    CountryInfo("HK", "Hồng Kông", "Hong Kong", "🇭🇰", "Hong Kong", "Hong_Kong.txt", "AS"),
+    CountryInfo("KR", "Hàn Quốc", "South Korea", "🇰🇷", "Seoul", "South_Korea.txt", "AS"),
+    CountryInfo("TW", "Đài Loan", "Taiwan", "🇹🇼", "Taipei", "Taiwan.txt", "AS"),
+    CountryInfo("IN", "Ấn Độ", "India", "🇮🇳", "Mumbai", "India.txt", "AS"),
+    CountryInfo("TH", "Thái Lan", "Thailand", "🇹🇭", "Bangkok", "Thailand.txt", "AS"),
+    CountryInfo("AE", "UAE (Dubai)", "UAE", "🇦🇪", "Dubai", "United_Arab_Emirates.txt", "AS"),
+    CountryInfo("ID", "Indonesia", "Indonesia", "🇮🇩", "Jakarta", "Indonesia.txt", "AS"),
+    CountryInfo("MY", "Malaysia", "Malaysia", "🇲🇾", "Kuala Lumpur", "Malaysia.txt", "AS"),
+    CountryInfo("PH", "Philippines", "Philippines", "🇵🇭", "Manila", "Philippines.txt", "AS"),
+    CountryInfo("IL", "Israel", "Israel", "🇮🇱", "Tel Aviv", "Israel.txt", "AS"),
+    CountryInfo("SA", "Ả Rập Xê Út", "Saudi Arabia", "🇸🇦", "Riyadh", "Saudi_Arabia.txt", "AS"),
+    CountryInfo("KZ", "Kazakhstan", "Kazakhstan", "🇰🇿", "Almaty", "Kazakhstan.txt", "AS"),
+    CountryInfo("KH", "Campuchia", "Cambodia", "🇰🇭", "Phnom Penh", "Cambodia.txt", "AS"),
+    CountryInfo("LK", "Sri Lanka", "Sri Lanka", "🇱🇰", "Colombo", "Sri_Lanka.txt", "AS"),
+    CountryInfo("AM", "Armenia", "Armenia", "🇦🇲", "Yerevan", "Armenia.txt", "AS"),
 
-    // Europe (8)
-    CountryInfo("UA", "Ukraine", "Ukraine", "\uD83C\uDDFA\uD83C\uDDE6", "Kyiv", "Ukraine.txt", "EU"),
-    CountryInfo("DE", "Đức", "Germany", "\uD83C\uDDE9\uD83C\uDDEA", "Frankfurt", "Germany.txt", "EU"),
-    CountryInfo("GB", "Anh Quốc", "United Kingdom", "\uD83C\uDDEC\uD83C\uDDE7", "London", "United_Kingdom.txt", "EU"),
-    CountryInfo("NL", "Hà Lan", "Netherlands", "\uD83C\uDDF3\uD83C\uDDF1", "Amsterdam", "The_Netherlands.txt", "EU"),
-    CountryInfo("FR", "Pháp", "France", "\uD83C\uDDEB\uD83C\uDDF7", "Paris", "France.txt", "EU"),
-    CountryInfo("CH", "Thụy Sĩ", "Switzerland", "\uD83C\uDDE8\uD83C\uDDED", "Zurich", "Switzerland.txt", "EU"),
-    CountryInfo("TR", "Thổ Nhĩ Kỳ", "Turkey", "\uD83C\uDDF9\uD83C\uDDF7", "Istanbul", "T%C3%BCrkiye.txt", "EU"),
-    CountryInfo("PL", "Ba Lan", "Poland", "\uD83C\uDDF5\uD83C\uDDF1", "Warsaw", "Poland.txt", "EU"),
+    // Europe (35)
+    CountryInfo("UA", "Ukraine", "Ukraine", "🇺🇦", "Kyiv", "Ukraine.txt", "EU"),
+    CountryInfo("DE", "Đức", "Germany", "🇩🇪", "Frankfurt", "Germany.txt", "EU"),
+    CountryInfo("GB", "Anh Quốc", "United Kingdom", "🇬🇧", "London", "United_Kingdom.txt", "EU"),
+    CountryInfo("NL", "Hà Lan", "Netherlands", "🇳🇱", "Amsterdam", "The_Netherlands.txt", "EU", "The_Netherlands.txt", "Netherlands.txt"),
+    CountryInfo("FR", "Pháp", "France", "🇫🇷", "Paris", "France.txt", "EU"),
+    CountryInfo("CH", "Thụy Sĩ", "Switzerland", "🇨🇭", "Zurich", "Switzerland.txt", "EU"),
+    CountryInfo("TR", "Thổ Nhĩ Kỳ", "Turkey", "🇹🇷", "Istanbul", "T%C3%BCrkiye.txt", "EU", "Turkey.txt", "Turkey.txt"),
+    CountryInfo("PL", "Ba Lan", "Poland", "🇵🇱", "Warsaw", "Poland.txt", "EU"),
+    CountryInfo("IT", "Ý", "Italy", "🇮🇹", "Milan", "Italy.txt", "EU"),
+    CountryInfo("ES", "Tây Ban Nha", "Spain", "🇪🇸", "Madrid", "Spain.txt", "EU"),
+    CountryInfo("SE", "Thụy Điển", "Sweden", "🇸🇪", "Stockholm", "Sweden.txt", "EU"),
+    CountryInfo("NO", "Na Uy", "Norway", "🇳🇴", "Oslo", "Norway.txt", "EU"),
+    CountryInfo("FI", "Phần Lan", "Finland", "🇫🇮", "Helsinki", "Finland.txt", "EU"),
+    CountryInfo("DK", "Đan Mạch", "Denmark", "🇩🇰", "Copenhagen", "Denmark.txt", "EU"),
+    CountryInfo("AT", "Áo", "Austria", "🇦🇹", "Vienna", "Austria.txt", "EU"),
+    CountryInfo("BE", "Bỉ", "Belgium", "🇧🇪", "Brussels", "Belgium.txt", "EU"),
+    CountryInfo("CZ", "Séc", "Czechia", "🇨🇿", "Prague", "Czechia.txt", "EU"),
+    CountryInfo("IE", "Ireland", "Ireland", "🇮🇪", "Dublin", "Ireland.txt", "EU"),
+    CountryInfo("PT", "Bồ Đào Nha", "Portugal", "🇵🇹", "Lisbon", "Portugal.txt", "EU"),
+    CountryInfo("RO", "Romania", "Romania", "🇷🇴", "Bucharest", "Romania.txt", "EU"),
+    CountryInfo("HU", "Hungary", "Hungary", "🇭🇺", "Budapest", "Hungary.txt", "EU"),
+    CountryInfo("BG", "Bulgaria", "Bulgaria", "🇧🇬", "Sofia", "Bulgaria.txt", "EU"),
+    CountryInfo("GR", "Hy Lạp", "Greece", "🇬🇷", "Athens", "Greece.txt", "EU"),
+    CountryInfo("LT", "Litva", "Lithuania", "🇱🇹", "Vilnius", "Lithuania.txt", "EU"),
+    CountryInfo("LV", "Latvia", "Latvia", "🇱🇻", "Riga", "Latvia.txt", "EU"),
+    CountryInfo("EE", "Estonia", "Estonia", "🇪🇪", "Tallinn", "Estonia.txt", "EU"),
+    CountryInfo("HR", "Croatia", "Croatia", "🇭🇷", "Zagreb", "Croatia.txt", "EU"),
+    CountryInfo("SK", "Slovakia", "Slovakia", "🇸🇰", "Bratislava", "Slovakia.txt", "EU"),
+    CountryInfo("SI", "Slovenia", "Slovenia", "🇸🇮", "Ljubljana", "Slovenia.txt", "EU"),
+    CountryInfo("LU", "Luxembourg", "Luxembourg", "🇱🇺", "Luxembourg", "Luxembourg.txt", "EU"),
+    CountryInfo("RS", "Serbia", "Serbia", "🇷🇸", "Belgrade", "Serbia.txt", "EU"),
+    CountryInfo("MD", "Moldova", "Moldova", "🇲🇩", "Chisinau", "Moldova.txt", "EU"),
+    CountryInfo("IS", "Iceland", "Iceland", "🇮🇸", "Reykjavik", "Iceland.txt", "EU"),
+    CountryInfo("AL", "Albania", "Albania", "🇦🇱", "Tirana", "Albania.txt", "EU"),
+    CountryInfo("RU", "Nga", "Russia", "🇷🇺", "Moscow", "Russia.txt", "EU"),
 
     // North America (3)
-    CountryInfo("US", "Hoa Kỳ", "United States", "\uD83C\uDDFA\uD83C\uDDF8", "New York / LA", "United_States.txt", "NA"),
-    CountryInfo("CA", "Canada", "Canada", "\uD83C\uDDE8\uD83C\uDDE6", "Toronto", "Canada.txt", "NA"),
-    CountryInfo("MX", "Mexico", "Mexico", "\uD83C\uDDF2\uD83C\uDDFD", "Mexico City", "Mexico.txt", "NA"),
+    CountryInfo("US", "Hoa Kỳ", "United States", "🇺🇸", "New York / LA", "United_States.txt", "NA"),
+    CountryInfo("CA", "Canada", "Canada", "🇨🇦", "Toronto", "Canada.txt", "NA"),
+    CountryInfo("MX", "Mexico", "Mexico", "🇲🇽", "Mexico City", "Mexico.txt", "NA"),
 
-    // South America (3)
-    CountryInfo("BR", "Brazil", "Brazil", "\uD83C\uDDE7\uD83C\uDDF7", "São Paulo", "Brazil.txt", "SA"),
-    CountryInfo("AR", "Argentina", "Argentina", "\uD83C\uDDE6\uD83C\uDDF7", "Buenos Aires", "Argentina.txt", "SA"),
-    CountryInfo("CO", "Colombia", "Colombia", "\uD83C\uDDE8\uD83C\uDDF4", "Bogotá", "Colombia.txt", "SA"),
+    // South America (5)
+    CountryInfo("BR", "Brazil", "Brazil", "🇧🇷", "São Paulo", "Brazil.txt", "SA"),
+    CountryInfo("AR", "Argentina", "Argentina", "🇦🇷", "Buenos Aires", "Argentina.txt", "SA"),
+    CountryInfo("CO", "Colombia", "Colombia", "🇨🇴", "Bogotá", "Colombia.txt", "SA"),
+    CountryInfo("CL", "Chile", "Chile", "🇨🇱", "Santiago", "Chile.txt", "SA"),
+    CountryInfo("PE", "Peru", "Peru", "🇵🇪", "Lima", "Peru.txt", "SA"),
 
     // Africa (3)
-    CountryInfo("ZA", "Nam Phi", "South Africa", "\uD83C\uDDFF\uD83C\uDDE6", "Johannesburg", "South_Africa.txt", "AF"),
-    CountryInfo("EG", "Ai Cập", "Egypt", "\uD83C\uDDEA\uD83C\uDDEC", "Cairo", "Egypt.txt", "AF"),
-    CountryInfo("NG", "Nigeria", "Nigeria", "\uD83C\uDDF3\uD83C\uDDEC", "Lagos", "Nigeria.txt", "AF"),
+    CountryInfo("ZA", "Nam Phi", "South Africa", "🇿🇦", "Johannesburg", "South_Africa.txt", "AF"),
+    CountryInfo("EG", "Ai Cập", "Egypt", "🇪🇬", "Cairo", "Egypt.txt", "AF"),
+    CountryInfo("NG", "Nigeria", "Nigeria", "🇳🇬", "Lagos", "Nigeria.txt", "AF"),
 
-    // Oceania & Pacific (3)
-    CountryInfo("AU", "Úc", "Australia", "\uD83C\uDDE6\uD83C\uDDFA", "Sydney", "Australia.txt", "OC"),
-    CountryInfo("NZ", "New Zealand", "New Zealand", "\uD83C\uDDF3\uD83C\uDDFF", "Auckland", "New_Zealand.txt", "OC"),
-    CountryInfo("ID", "Indonesia", "Indonesia", "\uD83C\uDDEE\uD83C\uDDE9", "Jakarta / Bali", "Indonesia.txt", "OC")
+    // Oceania (2)
+    CountryInfo("AU", "Úc", "Australia", "🇦🇺", "Sydney", "Australia.txt", "OC"),
+    CountryInfo("NZ", "New Zealand", "New Zealand", "🇳🇿", "Auckland", "New_Zealand.txt", "OC")
 )
 
 val COUNTRY_MAP: Map<String, CountryInfo> = SUPPORTED_COUNTRIES.associateBy { it.code }

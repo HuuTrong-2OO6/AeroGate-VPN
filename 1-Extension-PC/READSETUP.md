@@ -1,6 +1,6 @@
 # AeroGate VPN — Chrome & Edge Extension Setup Guide (`READSETUP`)
 
-> **Edition 1 (Windows PC Extension — v1.0.0)** — Powered by **Xray-core v26.12.31** (`VLESS / REALITY / Trojan / VMess / Shadowsocks`) for **29 countries across all 6 continents** (including Vietnam 🇻🇳) with **instant search**, **near-to-far ping sorting**, **Steam & regional top-up compatibility**, and **7 UI languages** (**English** default, 中文, 日本語, 한국어, Tiếng Việt, Українська, Português).
+> **Edition 1 (Windows PC Extension — v1.0.0)** — Powered by **Xray-core v26.12.31** (`VLESS / REALITY / Trojan / VMess / Shadowsocks`) for **66 live-verified countries across all 6 continents** (4-round tested, 5 auto-updating GitHub repos) with **instant search**, **near-to-far ping sorting**, **Steam & regional top-up compatibility**, and **7 UI languages** (**English** default, 中文, 日本語, 한국어, Tiếng Việt, Українська, Português).
 >
 > **Prefer a 1-click installer or Android app?** Download [**`AeroGate-VPNSetup.exe`**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/download/v1.0.0/AeroGate-VPNSetup.exe) (Windows) or [**`AeroGateVPN-Android.apk`**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/download/v1.0.0/AeroGateVPN-Android.apk) (Android) — see **[`APPS.md`](../APPS.md)**.
 
@@ -45,7 +45,7 @@ Double-click **`Run-AeroGate-VPN.bat`** in this folder.
 1. Click the **AeroGate VPN** icon on your toolbar.
 2. Confirm the top-left status dot is green: **`Xray-core 26.12.31 · Ready`**.
 3. **Switch language** anytime using the top-right selector (`EN`, `中文`, `日本語`, `한국어`, `VI`, `UK`, `PT`) or inside **⚙ Settings**.
-4. **Search or click any country** in the 29-country list (sorted automatically from lowest ping → highest ping) to connect immediately.
+4. **Search or click any country** in the 66-country list (sorted automatically from lowest ping → highest ping) to connect immediately.
 5. While connected:
    - Click **`↻ Switch Node`** to rotate to a different exit IP in the same country.
    - Click **`🌐 Check IP`** to verify your live exit IP and location.

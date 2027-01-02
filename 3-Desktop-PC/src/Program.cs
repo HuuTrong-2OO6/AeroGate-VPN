@@ -130,25 +130,33 @@ namespace AeroGateDesktop
                         Thread.Sleep(500);
                         Application.DoEvents();
 
-                        // 1. Dark Mode VPN Tab
-                        form.PrepareForScreenshot(0, "dark", "ocean");
+                        // 1. Dark Mode VPN Tab (shows crisp full-color national flags + 66 Countries!)
+                        form.PrepareForScreenshot(0, "dark", "ocean", "");
                         Application.DoEvents();
-                        SaveFormPng(form, Path.Combine(outDir, "ag_pc2_vpn_dark.png"));
+                        SaveFormPng(form, Path.Combine(outDir, "ag_v2_vpn_flags.png"));
 
-                        // 2. Light Mode DNS Tab
-                        form.PrepareForScreenshot(1, "light", "ocean");
+                        // 2. Generate a colorful sunset/sky gradient test wallpaper to verify Auto WCAG Contrast + Wallpaper overlay!
+                        string sampleWp = Path.Combine(outDir, "ag_v2_sample_wp.png");
+                        using (var wp = new Bitmap(920, 680))
+                        using (var g = Graphics.FromImage(wp))
+                        using (var lg = new System.Drawing.Drawing2D.LinearGradientBrush(
+                            new Point(0, 0), new Point(920, 680),
+                            Color.FromArgb(255, 255, 195, 145), Color.FromArgb(255, 110, 175, 255)))
+                        {
+                            g.FillRectangle(lg, 0, 0, 920, 680);
+                            wp.Save(sampleWp, ImageFormat.Png);
+                        }
+                        form.PrepareForScreenshot(2, "auto", "ocean", sampleWp);
                         Application.DoEvents();
-                        SaveFormPng(form, Path.Combine(outDir, "ag_pc2_dns_light.png"));
+                        SaveFormPng(form, Path.Combine(outDir, "ag_v2_theme_wallpaper.png"));
 
-                        // 3. Dark Mode Theme & Wallpaper Tab (Violet palette)
-                        form.PrepareForScreenshot(2, "dark", "violet");
-                        Application.DoEvents();
-                        SaveFormPng(form, Path.Combine(outDir, "ag_pc2_theme.png"));
-
-                        // Restore default dark/ocean cleanly
+                        // Restore default clean dark/ocean
+                        engine.Settings.WallpaperPath = "";
                         engine.Settings.ThemeMode = "dark";
                         engine.Settings.AccentPalette = "ocean";
+                        engine.Settings.TextColorMode = "auto";
                         engine.SaveSettings();
+                        try { File.Delete(sampleWp); } catch { }
                         form.Close();
                     }
                 }
