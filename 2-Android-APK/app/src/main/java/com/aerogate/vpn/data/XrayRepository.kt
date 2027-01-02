@@ -21,6 +21,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import libv2ray.CoreCallbackHandler
 import libv2ray.Libv2ray
 import org.json.JSONArray
 import org.json.JSONObject
@@ -29,6 +30,7 @@ import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.InetSocketAddress
 import java.net.Proxy
+import java.net.ServerSocket
 import java.net.Socket
 import java.net.URL
 import java.nio.charset.StandardCharsets
@@ -193,8 +195,23 @@ class XrayRepository(private val context: Context) {
             val country = COUNTRY_MAP[countryCode] ?: return@withContext customForCountry
             val fetched = mutableListOf<VpnNode>()
             val radikalFile = if (country.soliSpiritFile == "T%C3%BCrkiye.txt") "Turkey.txt" else country.soliSpiritFile
+            val keywords = countryMatchKeywords(countryCode)
 
-            // 1. Primary dual feeds: SoliSpirit + 0xRadikal per-country lists
+            // 1. Always include F0rc3Run curated country-matched nodes first (high real-geo accuracy)
+            for (line in getF0rc3RunLines()) {
+                val hashPart = line.substringAfter("#", "")
+                if (hashPart.isEmpty()) continue
+                val decodedHash = runCatching { java.net.URLDecoder.decode(hashPart, "UTF-8") }.getOrDefault(hashPart)
+                if (keywords.any { decodedHash.contains(it, ignoreCase = true) }) {
+                    val node = XrayConfigBuilder.parseShareUri(line, countryCode, source = "F0rc3Run", isCustom = false)
+                        ?: continue
+                    if (isValidRemoteHost(node.host) && XrayConfigBuilder.buildXrayConfigJson(node, 0) != null) {
+                        fetched.add(node)
+                    }
+                }
+            }
+
+            // 2. Primary dual feeds: SoliSpirit + 0xRadikal per-country lists
             val sources = listOf(
                 "SoliSpirit" to "$SOLISPIRIT_BASE/${country.soliSpiritFile}",
                 "0xRadikal" to "$RADIKAL_BASE/$radikalFile"
@@ -208,32 +225,25 @@ class XrayRepository(private val context: Context) {
                     if (isValidRemoteHost(node.host) && XrayConfigBuilder.buildXrayConfigJson(node, 0) != null) {
                         fetched.add(node)
                     }
-                    if (fetched.size >= 260) break
+                    if (fetched.size >= 280) break
                 }
             }
 
-            // 2. Supplement: F0rc3Run + barry-far if combined returned fewer than 35 nodes
-            if (fetched.size < 35) {
-                val keywords = countryMatchKeywords(countryCode)
-                val extraFeeds = listOf(
-                    "F0rc3Run" to getF0rc3RunLines(),
-                    "BarryFar" to getBarryFarLines()
-                )
-                for ((srcName, lines) in extraFeeds) {
-                    for (line in lines) {
-                        val hashPart = line.substringAfter("#", "")
-                        if (hashPart.isEmpty()) continue
-                        val decodedHash = runCatching { java.net.URLDecoder.decode(hashPart, "UTF-8") }.getOrDefault(hashPart)
-                        if (keywords.any { decodedHash.contains(it, ignoreCase = true) }) {
-                            val node = XrayConfigBuilder.parseShareUri(line, countryCode, source = srcName, isCustom = false)
-                                ?: continue
-                            if (isValidRemoteHost(node.host) && XrayConfigBuilder.buildXrayConfigJson(node, 0) != null) {
-                                fetched.add(node)
-                            }
-                            if (fetched.size >= 160) break
+            // 3. Supplement barry-far if distinct /24 subnets are fewer than 12
+            val uniqueSubnets = fetched.map { subnet24Key(it.host) }.toSet().size
+            if (uniqueSubnets < 12) {
+                for (line in getBarryFarLines()) {
+                    val hashPart = line.substringAfter("#", "")
+                    if (hashPart.isEmpty()) continue
+                    val decodedHash = runCatching { java.net.URLDecoder.decode(hashPart, "UTF-8") }.getOrDefault(hashPart)
+                    if (keywords.any { decodedHash.contains(it, ignoreCase = true) }) {
+                        val node = XrayConfigBuilder.parseShareUri(line, countryCode, source = "BarryFar", isCustom = false)
+                            ?: continue
+                        if (isValidRemoteHost(node.host) && XrayConfigBuilder.buildXrayConfigJson(node, 0) != null) {
+                            fetched.add(node)
                         }
+                        if (fetched.size >= 220) break
                     }
-                    if (fetched.size >= 160) break
                 }
             }
 
@@ -379,9 +389,11 @@ class XrayRepository(private val context: Context) {
         }
         if (candidates.isEmpty()) return@withContext null
 
-        val maxTest = candidates.take(36)
-        val waveSize = 6
-        var bestFallbackNode: VpnNode? = null
+        val maxTest = prioritizeDiverseSubnets(candidates, maxPerSubnet = 2).take(32)
+        val waveSize = 8
+        var bestGeoFallback: VpnNode? = null
+        var bestAnySteam: VpnNode? = null
+        var bestAnyFallback: VpnNode? = null
 
         for (waveStart in maxTest.indices step waveSize) {
             val wave = maxTest.subList(waveStart, minOf(waveStart + waveSize, maxTest.size))
@@ -389,31 +401,66 @@ class XrayRepository(private val context: Context) {
             val hint = if (minTcp != null) " (${minTcp}ms)" else ""
             onProgress(strings.verifyingXraySteam(hint))
 
-            val winner = raceWaveForFirstWinner(wave)
-            if (winner.steamWinner != null) {
-                return@withContext winner.steamWinner
+            val res = raceWaveForFirstWinner(wave, countryCode)
+            if (res.geoSteamWinner != null) {
+                return@withContext res.geoSteamWinner
             }
-            if (winner.fallbackWinner != null) {
-                val curBest = bestFallbackNode
-                if (curBest == null || winner.fallbackWinner.latencyMs < curBest.latencyMs) {
-                    bestFallbackNode = winner.fallbackWinner
+            if (res.geoFallbackWinner != null) {
+                val cur = bestGeoFallback
+                if (cur == null || res.geoFallbackWinner.latencyMs < cur.latencyMs) {
+                    bestGeoFallback = res.geoFallbackWinner
                 }
-                // After wave 2, if we already have a verified working Xray node, connect immediately!
-                if (waveStart >= waveSize) {
-                    return@withContext bestFallbackNode
+            }
+            if (res.anySteamWinner != null) {
+                val cur = bestAnySteam
+                if (cur == null || res.anySteamWinner.latencyMs < cur.latencyMs) {
+                    bestAnySteam = res.anySteamWinner
+                }
+            }
+            if (res.anyFallbackWinner != null) {
+                val cur = bestAnyFallback
+                if (cur == null || res.anyFallbackWinner.latencyMs < cur.latencyMs) {
+                    bestAnyFallback = res.anyFallbackWinner
                 }
             }
         }
 
-        bestFallbackNode
+        bestGeoFallback ?: bestAnySteam ?: bestAnyFallback
     }
 
-    private data class WaveResult(val steamWinner: VpnNode?, val fallbackWinner: VpnNode?)
+    private data class WaveResult(
+        val geoSteamWinner: VpnNode?,
+        val geoFallbackWinner: VpnNode?,
+        val anySteamWinner: VpnNode?,
+        val anyFallbackWinner: VpnNode?
+    )
 
-    private suspend fun raceWaveForFirstWinner(wave: List<VpnNode>): WaveResult = coroutineScope {
-        val steamWinnerDeferred = CompletableDeferred<VpnNode?>()
-        var fallbackCandidate: VpnNode? = null
-        val fallbackLock = Any()
+    private fun probeExitCountry(node: VpnNode): String? {
+        val port = runCatching { ServerSocket(0).use { it.localPort } }.getOrNull() ?: return null
+        val cfg = XrayConfigBuilder.buildXrayConfigJson(node, socksPort = port) ?: return null
+        val ctrl = Libv2ray.newCoreController(object : CoreCallbackHandler {
+            override fun onEmitStatus(p0: Long, p1: String?): Long = 0L
+            override fun shutdown(): Long = 0L
+            override fun startup(): Long = 0L
+        })
+        return try {
+            ctrl.startLoop(cfg, 0)
+            val proxy = Proxy(Proxy.Type.SOCKS, InetSocketAddress("127.0.0.1", port))
+            val trace = fetchTextUrl("https://www.cloudflare.com/cdn-cgi/trace", 3600, proxy)
+            trace?.let { Regex("loc=([A-Z]{2})").find(it)?.groupValues?.getOrNull(1) }
+        } catch (_: Exception) {
+            null
+        } finally {
+            runCatching { if (ctrl.isRunning) ctrl.stopLoop() }
+        }
+    }
+
+    private suspend fun raceWaveForFirstWinner(wave: List<VpnNode>, expectedCountry: String): WaveResult = coroutineScope {
+        val geoSteamDeferred = CompletableDeferred<VpnNode?>()
+        var geoFallback: VpnNode? = null
+        var anySteam: VpnNode? = null
+        var anyFallback: VpnNode? = null
+        val lock = Any()
 
         val scope = CoroutineScope(coroutineContext + SupervisorJob())
         val jobs = wave.map { node ->
@@ -426,13 +473,24 @@ class XrayRepository(private val context: Context) {
                 }.getOrDefault(-1L)
 
                 if (steamDelay > 0L) {
+                    val exitLoc = if (node.isCustom) expectedCountry else probeExitCountry(node)
+                    val geoMatch = node.isCustom || exitLoc.equals(expectedCountry, ignoreCase = true)
                     val verifiedNode = node.copy(
                         latencyMs = steamDelay.toInt(),
                         verified = true,
                         steamOk = true
                     )
-                    if (steamWinnerDeferred.complete(verifiedNode)) {
-                        scope.cancel()
+                    if (geoMatch) {
+                        if (geoSteamDeferred.complete(verifiedNode)) {
+                            scope.cancel()
+                        }
+                    } else {
+                        synchronized(lock) {
+                            val prev = anySteam
+                            if (prev == null || verifiedNode.latencyMs < prev.latencyMs) {
+                                anySteam = verifiedNode
+                            }
+                        }
                     }
                     return@launch
                 }
@@ -443,15 +501,24 @@ class XrayRepository(private val context: Context) {
                 }.getOrDefault(-1L)
 
                 if (fallbackDelay > 0L) {
+                    val exitLoc = if (node.isCustom) expectedCountry else probeExitCountry(node)
+                    val geoMatch = node.isCustom || exitLoc.equals(expectedCountry, ignoreCase = true)
                     val verifiedNode = node.copy(
                         latencyMs = fallbackDelay.toInt(),
                         verified = true,
                         steamOk = false
                     )
-                    synchronized(fallbackLock) {
-                        val prev = fallbackCandidate
-                        if (prev == null || verifiedNode.latencyMs < prev.latencyMs) {
-                            fallbackCandidate = verifiedNode
+                    synchronized(lock) {
+                        if (geoMatch) {
+                            val prev = geoFallback
+                            if (prev == null || verifiedNode.latencyMs < prev.latencyMs) {
+                                geoFallback = verifiedNode
+                            }
+                        } else {
+                            val prev = anyFallback
+                            if (prev == null || verifiedNode.latencyMs < prev.latencyMs) {
+                                anyFallback = verifiedNode
+                            }
                         }
                     }
                 }
@@ -460,14 +527,19 @@ class XrayRepository(private val context: Context) {
 
         scope.launch {
             jobs.forEach { runCatching { it.join() } }
-            if (!steamWinnerDeferred.isCompleted) {
-                steamWinnerDeferred.complete(null)
+            if (!geoSteamDeferred.isCompleted) {
+                geoSteamDeferred.complete(null)
             }
         }
 
-        val steamWinner = steamWinnerDeferred.await()
+        val geoSteamWinner = geoSteamDeferred.await()
         scope.cancel()
-        WaveResult(steamWinner = steamWinner, fallbackWinner = fallbackCandidate)
+        WaveResult(
+            geoSteamWinner = geoSteamWinner,
+            geoFallbackWinner = geoFallback,
+            anySteamWinner = anySteam,
+            anyFallbackWinner = anyFallback
+        )
     }
 
     // -------------------- Live Exit IP Verification --------------------
@@ -542,10 +614,37 @@ class XrayRepository(private val context: Context) {
         )
     }
 
+    private fun subnet24Key(host: String): String {
+        val m = Regex("^(\\d+\\.\\d+\\.\\d+)\\.\\d+$").find(host)
+        return m?.groupValues?.getOrNull(1) ?: host.lowercase()
+    }
+
+    private fun prioritizeDiverseSubnets(nodes: List<VpnNode>, maxPerSubnet: Int = 2): List<VpnNode> {
+        val primary = mutableListOf<VpnNode>()
+        val overflow = mutableListOf<VpnNode>()
+        val counts = HashMap<String, Int>()
+        for (n in nodes) {
+            if (n.isCustom) {
+                primary.add(n)
+                continue
+            }
+            val key = subnet24Key(n.host)
+            val cur = counts[key] ?: 0
+            if (cur < maxPerSubnet) {
+                counts[key] = cur + 1
+                primary.add(n)
+            } else {
+                overflow.add(n)
+            }
+        }
+        return primary + overflow
+    }
+
     private fun selectDiverseSample(pool: List<VpnNode>, maxCount: Int): List<VpnNode> {
-        if (pool.size <= maxCount) return pool
-        val customs = pool.filter { it.isCustom }
-        val nonCustom = pool.filterNot { it.isCustom }
+        val ordered = prioritizeDiverseSubnets(pool, maxPerSubnet = 2)
+        if (ordered.size <= maxCount) return ordered
+        val customs = ordered.filter { it.isCustom }
+        val nonCustom = ordered.filterNot { it.isCustom }
         val byProto = nonCustom.groupBy { it.protocol }
         val result = mutableListOf<VpnNode>()
         result.addAll(customs)

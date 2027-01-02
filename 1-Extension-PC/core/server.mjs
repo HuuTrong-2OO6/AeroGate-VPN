@@ -74,6 +74,7 @@ const F0RC3RUN_URL = 'https://raw.githubusercontent.com/F0rc3Run/F0rc3Run/main/B
 const BARRYFAR_URL = 'https://raw.githubusercontent.com/barry-far/V2ray-config/main/All_Configs_Sub.txt';
 const STEAM_PROBE_URL = 'https://store.steampowered.com/favicon.ico';
 const FALLBACK_PROBE_URL = 'https://www.gstatic.com/generate_204';
+const GEO_TRACE_URL = 'https://www.cloudflare.com/cdn-cgi/trace';
 
 const RAW_CACHE_TTL_MS = 10 * 60 * 1000;
 const PING_CACHE_TTL_MS = 3 * 60 * 1000;
@@ -238,10 +239,37 @@ function dedupeAndPrioritize(nodes) {
   return out;
 }
 
+function subnet24Key(host) {
+  const m = String(host || '').match(/^(\d+\.\d+\.\d+)\.\d+$/);
+  return m ? m[1] : String(host || '').toLowerCase();
+}
+
+function prioritizeDiverseSubnets(nodes, maxPerSubnet = 2) {
+  const primary = [];
+  const overflow = [];
+  const counts = new Map();
+  for (const n of nodes) {
+    if (n.isCustom) {
+      primary.push(n);
+      continue;
+    }
+    const key = subnet24Key(n.host);
+    const cur = counts.get(key) || 0;
+    if (cur < maxPerSubnet) {
+      counts.set(key, cur + 1);
+      primary.push(n);
+    } else {
+      overflow.push(n);
+    }
+  }
+  return [...primary, ...overflow];
+}
+
 function selectDiverseSample(pool, maxCount) {
-  if (pool.length <= maxCount) return pool;
-  const customs = pool.filter((n) => n.isCustom);
-  const nonCustom = pool.filter((n) => !n.isCustom);
+  const ordered = prioritizeDiverseSubnets(pool, 2);
+  if (ordered.length <= maxCount) return ordered;
+  const customs = ordered.filter((n) => n.isCustom);
+  const nonCustom = ordered.filter((n) => !n.isCustom);
   const byProto = new Map();
   for (const n of nonCustom) {
     if (!byProto.has(n.protocol)) byProto.set(n.protocol, []);
@@ -341,11 +369,27 @@ async function getRawNodesForCountry(countryCode, forceRefresh = false) {
   const radikalFile = country.soliSpiritFile === 'T%C3%BCrkiye.txt' ? 'Turkey.txt' : country.soliSpiritFile;
   const fetched = [];
 
-  // Pull BOTH SoliSpirit AND 0xRadikal per-country feeds in parallel for maximum reliability
-  const [soliText, radikalText] = await Promise.all([
+  // Pull SoliSpirit + 0xRadikal + F0rc3Run curated best-results in parallel for maximum country accuracy
+  const kws = countryKeywords(countryCode);
+  const [soliText, radikalText, f0rc3Lines] = await Promise.all([
     fetchText(`${SOLISPIRIT_BASE}/${country.soliSpiritFile}`, 7500),
-    fetchText(`${RADIKAL_BASE}/${radikalFile}`, 7500)
+    fetchText(`${RADIKAL_BASE}/${radikalFile}`, 7500),
+    getF0rc3RunLines()
   ]);
+
+  // Add curated F0rc3Run country-matched nodes first (high real-geo hit rate)
+  for (const line of f0rc3Lines) {
+    const hash = line.includes('#') ? line.slice(line.indexOf('#') + 1) : '';
+    if (!hash) continue;
+    let decodedHash = hash;
+    try { decodedHash = decodeURIComponent(hash); } catch {}
+    if (kws.some((k) => decodedHash.toLowerCase().includes(k.toLowerCase()))) {
+      const node = parseShareUri(line, countryCode, 'F0rc3Run', false);
+      if (node && buildOutboundObject(node)) {
+        fetched.push(node);
+      }
+    }
+  }
 
   for (const [srcName, text] of [['SoliSpirit', soliText], ['0xRadikal', radikalText]]) {
     if (!text) continue;
@@ -353,32 +397,27 @@ async function getRawNodesForCountry(countryCode, forceRefresh = false) {
       const node = parseShareUri(line, countryCode, srcName, false);
       if (node && buildOutboundObject(node)) {
         fetched.push(node);
-        if (fetched.length >= 260) break;
+        if (fetched.length >= 280) break;
       }
     }
   }
 
-  if (fetched.length < 35) {
-    const kws = countryKeywords(countryCode);
-    const [f0rc3Lines, barryLines] = await Promise.all([
-      getF0rc3RunLines(),
-      getBarryFarLines()
-    ]);
-    for (const [srcName, lines] of [['F0rc3Run', f0rc3Lines], ['BarryFar', barryLines]]) {
-      for (const line of lines) {
-        const hash = line.includes('#') ? line.slice(line.indexOf('#') + 1) : '';
-        if (!hash) continue;
-        let decodedHash = hash;
-        try { decodedHash = decodeURIComponent(hash); } catch {}
-        if (kws.some((k) => decodedHash.toLowerCase().includes(k.toLowerCase()))) {
-          const node = parseShareUri(line, countryCode, srcName, false);
-          if (node && buildOutboundObject(node)) {
-            fetched.push(node);
-            if (fetched.length >= 160) break;
-          }
+  // Count distinct /24 subnets so a single mislabeled spam subnet does not block fallback fetch
+  const uniqueSubnets = new Set(fetched.map((n) => subnet24Key(n.host))).size;
+  if (uniqueSubnets < 12) {
+    const barryLines = await getBarryFarLines();
+    for (const line of barryLines) {
+      const hash = line.includes('#') ? line.slice(line.indexOf('#') + 1) : '';
+      if (!hash) continue;
+      let decodedHash = hash;
+      try { decodedHash = decodeURIComponent(hash); } catch {}
+      if (kws.some((k) => decodedHash.toLowerCase().includes(k.toLowerCase()))) {
+        const node = parseShareUri(line, countryCode, 'BarryFar', false);
+        if (node && buildOutboundObject(node)) {
+          fetched.push(node);
+          if (fetched.length >= 220) break;
         }
       }
-      if (fetched.length >= 160) break;
     }
   }
 
@@ -519,10 +558,10 @@ function killProc(proc) {
   } catch {}
 }
 
-async function raceWaveWithXray(wave, token) {
+async function raceWaveWithXray(wave, token, expectedCountry) {
   const basePort = await findConsecutiveFreeBasePort(wave.length);
   const built = buildMultiProbeXrayConfig(wave, basePort);
-  if (!built) return { steamWinner: null, fallbackWinner: null };
+  if (!built) return { geoSteamWinner: null, geoFallbackWinner: null, anySteamWinner: null, anyFallbackWinner: null };
 
   ensureDir(RUNTIME_DIR);
   const xrayBin = getXrayBin();
@@ -557,7 +596,7 @@ async function raceWaveWithXray(wave, token) {
         try { fs.unlinkSync(singlePath); } catch {}
       }
       if (validNodes.length === 0 || token !== connectToken) {
-        return { steamWinner: null, fallbackWinner: null };
+        return { geoSteamWinner: null, geoFallbackWinner: null, anySteamWinner: null, anyFallbackWinner: null };
       }
       const rebuilt = buildMultiProbeXrayConfig(validNodes, basePort);
       ensureDir(RUNTIME_DIR);
@@ -568,17 +607,19 @@ async function raceWaveWithXray(wave, token) {
       if (!ready || token !== connectToken) {
         killProc(proc2);
         if (activeProbeProc === proc2) activeProbeProc = null;
-        return { steamWinner: null, fallbackWinner: null };
+        return { geoSteamWinner: null, geoFallbackWinner: null, anySteamWinner: null, anyFallbackWinner: null };
       }
       built.mapping.length = 0;
       built.mapping.push(...rebuilt.mapping);
     }
     if (!ready || token !== connectToken) {
-      return { steamWinner: null, fallbackWinner: null };
+      return { geoSteamWinner: null, geoFallbackWinner: null, anySteamWinner: null, anyFallbackWinner: null };
     }
 
-    let steamWinner = null;
-    let fallbackWinner = null;
+    let geoSteamWinner = null;
+    let geoFallbackWinner = null;
+    let anySteamWinner = null;
+    let anyFallbackWinner = null;
 
     await new Promise((resolveAll) => {
       let remaining = built.mapping.length;
@@ -593,28 +634,52 @@ async function raceWaveWithXray(wave, token) {
       for (const item of built.mapping) {
         (async () => {
           try {
-            const steamRes = await probeHttpsViaHttpProxy(item.port, STEAM_PROBE_URL, 3800, false);
-            if (steamRes.ok && !resolved && token === connectToken) {
-              steamWinner = {
+            // Probe Steam & real exit-country geo (Cloudflare trace) in parallel!
+            const [steamRes, traceRes] = await Promise.all([
+              probeHttpsViaHttpProxy(item.port, STEAM_PROBE_URL, 3800, false),
+              item.node.isCustom
+                ? Promise.resolve({ ok: true, body: `loc=${expectedCountry}` })
+                : probeHttpsViaHttpProxy(item.port, GEO_TRACE_URL, 3600, true)
+            ]);
+            if (resolved || token !== connectToken) return;
+
+            const exitLoc = (traceRes?.body?.match(/loc=([A-Z]{2})/) || [])[1] || '';
+            const geoMatch = Boolean(item.node.isCustom || (exitLoc && exitLoc === expectedCountry));
+
+            if (steamRes.ok) {
+              const cand = {
                 ...item.node,
                 latencyMs: steamRes.latencyMs,
                 verified: true,
-                steamOk: true
+                steamOk: true,
+                exitCountry: exitLoc || expectedCountry
               };
-              done();
+              if (geoMatch) {
+                geoSteamWinner = cand;
+                done();
+                return;
+              }
+              if (!anySteamWinner || cand.latencyMs < anySteamWinner.latencyMs) {
+                anySteamWinner = cand;
+              }
               return;
             }
-            if (resolved || token !== connectToken) return;
+
             const fbRes = await probeHttpsViaHttpProxy(item.port, FALLBACK_PROBE_URL, 2600, false);
             if (fbRes.ok && !resolved && token === connectToken) {
               const cand = {
                 ...item.node,
                 latencyMs: fbRes.latencyMs,
                 verified: true,
-                steamOk: false
+                steamOk: false,
+                exitCountry: exitLoc || ''
               };
-              if (!fallbackWinner || cand.latencyMs < fallbackWinner.latencyMs) {
-                fallbackWinner = cand;
+              if (geoMatch) {
+                if (!geoFallbackWinner || cand.latencyMs < geoFallbackWinner.latencyMs) {
+                  geoFallbackWinner = cand;
+                }
+              } else if (!anyFallbackWinner || cand.latencyMs < anyFallbackWinner.latencyMs) {
+                anyFallbackWinner = cand;
               }
             }
           } finally {
@@ -625,7 +690,7 @@ async function raceWaveWithXray(wave, token) {
       }
     });
 
-    return { steamWinner, fallbackWinner };
+    return { geoSteamWinner, geoFallbackWinner, anySteamWinner, anyFallbackWinner };
   } finally {
     killProc(proc);
     if (activeProbeProc && activeProbeProc !== proc) {
@@ -739,36 +804,42 @@ async function connectCountryFlow(countryCode, rotate = false) {
       throw new Error(`No responsive ${COUNTRY_MAP[code].nameEn} nodes found.`);
     }
 
-    const maxTest = candidates.slice(0, 36);
-    const waveSize = 6;
+    // Prioritize distinct /24 subnets so a single mislabeled relay farm never crowds out real country IPs
+    const maxTest = prioritizeDiverseSubnets(candidates, 2).slice(0, 32);
+    const waveSize = 8;
     let winner = null;
-    let bestFallback = null;
+    let bestGeoFallback = null;
+    let bestAnySteam = null;
+    let bestAnyFallback = null;
 
     for (let i = 0; i < maxTest.length; i += waveSize) {
       if (myToken !== connectToken) return null;
       const wave = maxTest.slice(i, i + waveSize);
       const minTcp = Math.min(...wave.map((n) => n.latencyMs));
       const hint = minTcp < 9000 ? ` (${minTcp}ms)` : '';
-      runtimeState.connectingStep = `Verifying Xray + Steam${hint}...`;
+      runtimeState.connectingStep = `Verifying Xray + Steam + ${code} IP${hint}...`;
       runtimeState.connectingStepMeta = { key: 'verifying', ms: minTcp < 9000 ? minTcp : null };
 
-      const { steamWinner, fallbackWinner } = await raceWaveWithXray(wave, myToken);
+      const { geoSteamWinner, geoFallbackWinner, anySteamWinner, anyFallbackWinner } =
+        await raceWaveWithXray(wave, myToken, code);
       if (myToken !== connectToken) return null;
 
-      if (steamWinner) {
-        winner = steamWinner;
+      if (geoSteamWinner) {
+        winner = geoSteamWinner;
         break;
       }
-      if (fallbackWinner && (!bestFallback || fallbackWinner.latencyMs < bestFallback.latencyMs)) {
-        bestFallback = fallbackWinner;
+      if (geoFallbackWinner && (!bestGeoFallback || geoFallbackWinner.latencyMs < bestGeoFallback.latencyMs)) {
+        bestGeoFallback = geoFallbackWinner;
       }
-      if (bestFallback && i >= waveSize) {
-        winner = bestFallback;
-        break;
+      if (anySteamWinner && (!bestAnySteam || anySteamWinner.latencyMs < bestAnySteam.latencyMs)) {
+        bestAnySteam = anySteamWinner;
+      }
+      if (anyFallbackWinner && (!bestAnyFallback || anyFallbackWinner.latencyMs < bestAnyFallback.latencyMs)) {
+        bestAnyFallback = anyFallbackWinner;
       }
     }
 
-    winner = winner || bestFallback;
+    winner = winner || bestGeoFallback || bestAnySteam || bestAnyFallback;
     if (!winner) {
       throw new Error(`No ${COUNTRY_MAP[code].nameEn} nodes passed Xray verification. Try re-pinging or adding a custom config.`);
     }
