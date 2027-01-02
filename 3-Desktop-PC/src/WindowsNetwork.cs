@@ -17,7 +17,7 @@ namespace AeroGateDesktop
     {
         private const string INET_REG = @"Software\Microsoft\Windows\CurrentVersion\Internet Settings";
         private const string RUN_REG = @"Software\Microsoft\Windows\CurrentVersion\Run";
-        private const string RUN_NAME = "AeroGateVPNDesktop";
+        private const string RUN_NAME = "AeroGateVPN";
 
         private static bool _systemProxyOwned = false;
 
@@ -103,7 +103,9 @@ namespace AeroGateDesktop
                 {
                     if (key == null) return false;
                     object val = key.GetValue(RUN_NAME);
-                    return val != null && !string.IsNullOrWhiteSpace(val.ToString());
+                    if (val == null) return false;
+                    string s = val.ToString();
+                    return s.IndexOf("AeroGateVPN-PC.exe", StringComparison.OrdinalIgnoreCase) >= 0;
                 }
             }
             catch { return false; }
@@ -116,6 +118,9 @@ namespace AeroGateDesktop
                 using (var key = Registry.CurrentUser.OpenSubKey(RUN_REG, true))
                 {
                     if (key == null) return;
+                    // Remove any legacy cmd.exe / old names so Startup Apps stays clean
+                    key.DeleteValue("AeroGateVPNDesktop", false);
+                    key.DeleteValue("AeroGateVPNHelper", false);
                     if (enable)
                         key.SetValue(RUN_NAME, "\"" + exePath + "\" --minimized", RegistryValueKind.String);
                     else

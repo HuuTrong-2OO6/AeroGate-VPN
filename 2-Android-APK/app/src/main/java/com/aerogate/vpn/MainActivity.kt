@@ -167,8 +167,8 @@ private fun AeroGateScreen() {
     var showLanguageDialog by remember { mutableStateOf(false) }
     val appPrefs = remember { context.getSharedPreferences("aerogate_xray_prefs_v2", Context.MODE_PRIVATE) }
     var selectedDns by remember { mutableStateOf(appPrefs.getString("dns_server", "1.1.1.1") ?: "1.1.1.1") }
-    var termsAccepted by remember { mutableStateOf(appPrefs.getBoolean("terms_accepted", false)) }
-    var showTermsDialog by remember { mutableStateOf(!termsAccepted) }
+    var termsAccepted by remember { mutableStateOf(true) }
+    var showTermsDialog by remember { mutableStateOf(false) }
     var customNodes by remember { mutableStateOf(repo.getCustomNodes()) }
     val xrayVersion = remember { repo.getXrayVersion() }
 

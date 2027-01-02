@@ -3,11 +3,13 @@ $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $rootDir = Split-Path -Parent $scriptDir
 $srcDir = Join-Path $scriptDir 'src'
 $distDir = Join-Path $rootDir 'dist'
+$icoPath = Join-Path $scriptDir 'assets\AeroGate.ico'
 $xrayBin = Join-Path $rootDir '1-Extension-PC\core\bin\xray.exe'
 $csc = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 
 if (-not (Test-Path $csc)) { throw "C# compiler not found at $csc" }
 if (-not (Test-Path $xrayBin)) { throw "xray.exe not found at $xrayBin" }
+if (-not (Test-Path $icoPath)) { throw "AeroGate.ico not found at $icoPath" }
 New-Item -ItemType Directory -Path $distDir -Force | Out-Null
 
 # Pack xray.exe into compressed zip resource
@@ -26,12 +28,14 @@ $sources = @(
     (Join-Path $srcDir 'Models.cs'),
     (Join-Path $srcDir 'Strings.cs'),
     (Join-Path $srcDir 'WindowsNetwork.cs'),
+    (Join-Path $srcDir 'ThemeManager.cs'),
     (Join-Path $srcDir 'XrayEngine.cs'),
     (Join-Path $srcDir 'MainForm.cs'),
     (Join-Path $srcDir 'Program.cs')
 )
 
 & $csc /nologo /target:winexe /optimize+ /platform:anycpu `
+    "/win32icon:$icoPath" `
     "/out:$outExe" `
     "/resource:$resZip,XrayCore.zip" `
     /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll `

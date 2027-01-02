@@ -10,11 +10,14 @@
 - **Tìm kiếm nhanh + Sắp xếp ping gần → xa + Xác thực Steam**: Quét đủ 29 nước trong ~4 giây, tự chặn QUIC `UDP/443`, truy cập mượt Steam và các cổng nạp quốc tế (như Endfield JP).
 - **7 ngôn ngữ giao diện**: English (mặc định), 中文 (简体), 日本語, 한국어, Tiếng Việt, Українська, Português (BR).
 
-### Tải xuống trực tiếp (bản chính thức v1.0.0 — xem chi tiết tại [`APPS.md`](APPS.md))
-1. **App Windows PC độc lập (VPN + Đổi DNS, không cần Node.js/Extension):** [**⬇️ Tải `AeroGateVPN-PC.exe`**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/download/v1.0.0/AeroGateVPN-PC.exe) — 1 file duy nhất mở là dùng, có cả VPN 29 nước & Trình đổi DNS card mạng Windows (xem [`3-Desktop-PC/README.md`](3-Desktop-PC/README.md)).
-2. **App Android độc lập:** [**⬇️ Tải `AeroGateVPN-Android.apk`**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/download/v1.0.0/AeroGateVPN-Android.apk) — cài trực tiếp trên Android 10+, không cần PC (xem [`2-Android-APK/READSETUP-ANDROID.md`](2-Android-APK/READSETUP-ANDROID.md)).
-3. **Bản Extension Chrome / Edge:** [**⬇️ Tải `AeroGate-VPNSetup.exe`**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/download/v1.0.0/AeroGate-VPNSetup.exe) (hoặc ZIP [`AeroGateVPN-Extension-Windows.zip`](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/download/v1.0.0/AeroGateVPN-Extension-Windows.zip), xem [`1-Extension-PC/READSETUP.md`](1-Extension-PC/READSETUP.md)).
-4. Trang tất cả phiên bản: [GitHub Releases](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases).
+### ⬇️ 2 Đường dẫn tải trực tiếp (Bản chính thức mới nhất)
+
+| Thiết bị | Đường dẫn tải trực tiếp | Tính năng chính |
+| :--- | :--- | :--- |
+| **💻 Máy tính Windows (`.exe`)** | [**⬇️ Tải `AeroGateVPN-PC.exe`**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/latest/download/AeroGateVPN-PC.exe) | App PC 1 file duy nhất (13.6 MB) — **VPN 29 nước + Đổi DNS Windows + Sáng/Tối & Ảnh nền + Khởi động cùng Windows chuẩn**. Không cần Node.js hay Extension. |
+| **📱 Điện thoại Android (`.apk`)** | [**⬇️ Tải `AeroGateVPN-Android.apk`**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/latest/download/AeroGateVPN-Android.apk) | App Android 10+ độc lập — nhúng sẵn Xray-core + `tun2socks`, 29 nước, tìm kiếm, Custom DNS. |
+
+*Hoặc tải bản Extension Chrome/Edge:* [**`AeroGate-VPNSetup.exe`**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/latest/download/AeroGate-VPNSetup.exe) · [**`AeroGateVPN-Extension-Windows.zip`**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/latest/download/AeroGateVPN-Extension-Windows.zip) · Xem đầy đủ tại [`APPS.md`](APPS.md) & [GitHub Releases](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases).
 
 ### Giấy phép & Điều khoản
 Phát hành theo **[Giấy phép MIT](LICENSE)** — xem thêm **[Điều khoản sử dụng & Chính sách quyền riêng tư](TERMS_AND_PRIVACY.md)** và **[Giấy phép bên thứ ba](THIRD_PARTY_LICENSES.md)**.

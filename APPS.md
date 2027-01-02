@@ -4,16 +4,15 @@
 
 ---
 
-## ⚡ Direct Downloads (v1.0.0 Official Release)
+## ⚡ 2 Main Direct Download Links (Always Latest Release)
 
-| Edition | Platform | File | Direct Download | Notes |
-| :--- | :--- | :--- | :--- | :--- |
-| **Desktop App (VPN + DNS)** | **Windows 10 / 11** | **`AeroGateVPN-PC.exe`** | [**⬇️ Download PC App (.exe)**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/download/v1.0.0/AeroGateVPN-PC.exe) | **Standalone 1-file PC app (~13.6 MB)** — NO Node.js, NO browser extension needed! Built-in VPN + Windows DNS Changer + System Tray |
-| **Android App** | **Android 10+** | **`AeroGateVPN-Android.apk`** | [**⬇️ Download Android APK**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/download/v1.0.0/AeroGateVPN-Android.apk) | **100% standalone** — embeds Xray-core + `tun2socks`, no PC needed |
-| **PC Extension Installer** | **Windows + Chrome / Edge** | **`AeroGate-VPNSetup.exe`** | [**⬇️ Download Setup Wizard**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/download/v1.0.0/AeroGate-VPNSetup.exe) | Installs Chrome/Edge Extension + local Xray Helper + Background Service |
-| **Portable Extension ZIP** | **Windows + Chrome / Edge** | **`AeroGateVPN-Extension-Windows.zip`** | [**⬇️ Download Portable ZIP**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/download/v1.0.0/AeroGateVPN-Extension-Windows.zip) | Portable Chrome/Edge Extension + single `Run-AeroGate-VPN.bat` |
+| Device | Direct Download | What You Get |
+| :--- | :--- | :--- |
+| **💻 Windows Desktop (`.exe`)** | [**⬇️ Download `AeroGateVPN-PC.exe`**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/latest/download/AeroGateVPN-PC.exe) | Standalone 1-file PC app (~13.6 MB) — **VPN (29 Countries) + Windows DNS Changer + Light/Dark/Wallpaper Themes + Native Startup App**. No Node.js or extension required! |
+| **📱 Android Phone (`.apk`)** | [**⬇️ Download `AeroGateVPN-Android.apk`**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/latest/download/AeroGateVPN-Android.apk) | Standalone Android 10+ APK — embeds Xray-core v26.12.31 + `tun2socks`, 29 countries, search & Custom DNS. |
 
-👉 All releases: **[GitHub Releases — AeroGate VPN](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases)**
+### Optional Browser Extension Downloads (Chrome / Edge)
+- [**⬇️ `AeroGate-VPNSetup.exe`**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/latest/download/AeroGate-VPNSetup.exe) (GUI Setup Wizard with MIT License) · [**⬇️ `AeroGateVPN-Extension-Windows.zip`**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/latest/download/AeroGateVPN-Extension-Windows.zip) (Portable ZIP) · [All Releases](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases)
 
 ---
 

@@ -619,7 +619,7 @@ namespace AeroGateSetup
                         "  \"systemProxy\": " + (sysProxy ? "true" : "false") + ",\r\n" +
                         "  \"termsAccepted\": true\r\n" +
                         "}\r\n";
-                    File.WriteAllText(Path.Combine(coreDir, "settings.json"), settingsJson, Encoding.UTF8);
+                    File.WriteAllText(Path.Combine(coreDir, "settings.json"), settingsJson, new UTF8Encoding(false));
 
                     // Create clean Uninstaller script
                     string uninstallBat = Path.Combine(installDir, "Uninstall-AeroGate-VPN.bat");
@@ -628,6 +628,7 @@ namespace AeroGateSetup
                         "title Uninstall AeroGate VPN\r\n" +
                         "curl.exe -s -X POST --max-time 2 http://127.0.0.1:17890/api/shutdown >nul 2>nul\r\n" +
                         "taskkill /F /IM xray.exe >nul 2>nul\r\n" +
+                        "schtasks /Delete /TN \"AeroGateVPNHelper\" /F >nul 2>nul\r\n" +
                         "reg delete \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\" /v \"AeroGateVPN\" /f >nul 2>nul\r\n" +
                         "reg delete \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\AeroGateVPN\" /f >nul 2>nul\r\n" +
                         "del /q \"%USERPROFILE%\\Desktop\\AeroGate VPN.lnk\" >nul 2>nul\r\n" +
@@ -640,12 +641,21 @@ namespace AeroGateSetup
 
                     if (autoStart)
                     {
-                        Log("Registering Windows Background Service (auto-start on logon)...", 74);
-                        using (var runKey = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true))
+                        Log("Registering Windows Background Service (Task Scheduler logon trigger)...", 74);
+                        try
                         {
-                            if (runKey != null)
-                                runKey.SetValue("AeroGateVPN", "cmd.exe /c \"\"" + runBat + "\" --start\"");
+                            using (var runKey = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true))
+                            {
+                                if (runKey != null) runKey.DeleteValue("AeroGateVPN", false);
+                            }
+                            string psTask = "$a = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument '-NoProfile -WindowStyle Hidden -Command \"Start-Process -FilePath \\\"" + runBat + "\\\" -ArgumentList \\\"--start\\\" -WindowStyle Hidden\"'; " +
+                                "$t = New-ScheduledTaskTrigger -AtLogOn; " +
+                                "Register-ScheduledTask -TaskName 'AeroGateVPNHelper' -Action $a -Trigger $t -Force | Out-Null";
+                            var tPsi = new ProcessStartInfo("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command \"" + psTask.Replace("\"", "\\\"") + "\"")
+                            { UseShellExecute = false, CreateNoWindow = true };
+                            using (var tp = Process.Start(tPsi)) { tp.WaitForExit(5000); }
                         }
+                        catch { }
                     }
 
                     // Register in Windows Apps & Features (HKCU Uninstall)

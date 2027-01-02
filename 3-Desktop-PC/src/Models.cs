@@ -104,8 +104,12 @@ namespace AeroGateDesktop
         public string DnsSecondary = "1.0.0.1";
         public bool AutoSystemProxy = true;
         public bool MinimizeToTray = true;
-        public bool TermsAccepted = false;
+        public bool TermsAccepted = true;
         public string LastCountry = "JP";
+        public string ThemeMode = "dark";         // "dark" | "light" | "auto"
+        public string AccentPalette = "ocean";    // "ocean" | "emerald" | "sunset" | "sakura" | "violet" | "frost"
+        public string WallpaperPath = "";
+        public int WallpaperDimPercent = 58;      // 15..88 overlay opacity for contrast
     }
 
     public static class Catalog

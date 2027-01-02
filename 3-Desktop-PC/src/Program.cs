@@ -7,8 +7,8 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("AeroGate VPN Desktop (PC VPN & DNS)")]
-[assembly: AssemblyDescription("Standalone Windows Desktop VPN (Xray-core v26.12.31, 29 Countries) & Windows DNS Changer")]
+[assembly: AssemblyTitle("AeroGate VPN")]
+[assembly: AssemblyDescription("AeroGate VPN — Standalone Windows VPN (Xray-core v26.12.31) & DNS Changer")]
 [assembly: AssemblyCompany("HuuTrong-2OO6")]
 [assembly: AssemblyProduct("AeroGate VPN")]
 [assembly: AssemblyCopyright("Copyright (c) 2026-2027 HuuTrong-2OO6 - MIT License")]
@@ -27,13 +27,11 @@ namespace AeroGateDesktop
         {
             try { SetProcessDPIAware(); } catch { }
 
-            // Automated live verification mode: AeroGateVPN-PC.exe --selftest
             if (args.Length > 0 && args[0].Equals("--selftest", StringComparison.OrdinalIgnoreCase))
             {
                 return RunSelfTest();
             }
 
-            // Headless UI screenshot capture mode: AeroGateVPN-PC.exe --screenshot <outDir>
             if (args.Length >= 2 && args[0].Equals("--screenshot", StringComparison.OrdinalIgnoreCase))
             {
                 return RunScreenshotCapture(args[1]);
@@ -46,7 +44,7 @@ namespace AeroGateDesktop
             {
                 if (!createdNew)
                 {
-                    MessageBox.Show("AeroGate VPN Desktop is already running (check your System Tray).", "AeroGate VPN", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show("AeroGate VPN is already running (check your System Tray).", "AeroGate VPN", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return 0;
                 }
 
@@ -75,7 +73,6 @@ namespace AeroGateDesktop
             {
                 using (var engine = new XrayEngine())
                 {
-                    // Avoid toggling user's live Windows proxy during automated selftest
                     bool origProxy = engine.Settings.AutoSystemProxy;
                     engine.Settings.AutoSystemProxy = false;
 
@@ -88,7 +85,6 @@ namespace AeroGateDesktop
                     int ggDnsMs = WindowsNetwork.MeasureDnsLatencyMsAsync("8.8.8.8", 1500).GetAwaiter().GetResult();
                     Console.WriteLine("DNS_PING: Cloudflare=" + cfDnsMs + "ms Google=" + ggDnsMs + "ms");
 
-                    // Test 1: Ukraine -> verify real UA exit country + Steam UAH currency
                     var uaNode = engine.ConnectCountryAsync("UA", false).GetAwaiter().GetResult();
                     var uaIp = engine.CheckExitIpAsync().GetAwaiter().GetResult();
                     string steamCurr = engine.ProbeSteamCurrencyViaActiveProxyAsync().GetAwaiter().GetResult();
@@ -97,7 +93,6 @@ namespace AeroGateDesktop
                         " steamCurrency=" + steamCurr);
                     engine.Disconnect();
 
-                    // Test 2: Vietnam -> verify real VN exit country
                     var vnNode = engine.ConnectCountryAsync("VN", false).GetAwaiter().GetResult();
                     var vnIp = engine.CheckExitIpAsync().GetAwaiter().GetResult();
                     Console.WriteLine("VN_PASS: proto=" + vnNode.Protocol + " ms=" + vnNode.LatencyMs + " exit=" + vnNode.ExitCountry +
@@ -126,7 +121,6 @@ namespace AeroGateDesktop
                 Application.SetCompatibleTextRenderingDefault(false);
                 using (var engine = new XrayEngine())
                 {
-                    engine.Settings.TermsAccepted = true;
                     using (var form = new MainForm(engine, false))
                     {
                         form.StartPosition = FormStartPosition.Manual;
@@ -136,23 +130,25 @@ namespace AeroGateDesktop
                         Thread.Sleep(500);
                         Application.DoEvents();
 
-                        form.SelectTabForScreenshot(false);
+                        // 1. Dark Mode VPN Tab
+                        form.PrepareForScreenshot(0, "dark", "ocean");
                         Application.DoEvents();
-                        using (var bmp = new Bitmap(form.Width, form.Height))
-                        {
-                            form.DrawToBitmap(bmp, new Rectangle(0, 0, form.Width, form.Height));
-                            bmp.Save(Path.Combine(outDir, "ag_pc_vpn.png"), ImageFormat.Png);
-                        }
+                        SaveFormPng(form, Path.Combine(outDir, "ag_pc2_vpn_dark.png"));
 
-                        form.SelectTabForScreenshot(true);
+                        // 2. Light Mode DNS Tab
+                        form.PrepareForScreenshot(1, "light", "ocean");
                         Application.DoEvents();
-                        Thread.Sleep(200);
+                        SaveFormPng(form, Path.Combine(outDir, "ag_pc2_dns_light.png"));
+
+                        // 3. Dark Mode Theme & Wallpaper Tab (Violet palette)
+                        form.PrepareForScreenshot(2, "dark", "violet");
                         Application.DoEvents();
-                        using (var bmp = new Bitmap(form.Width, form.Height))
-                        {
-                            form.DrawToBitmap(bmp, new Rectangle(0, 0, form.Width, form.Height));
-                            bmp.Save(Path.Combine(outDir, "ag_pc_dns.png"), ImageFormat.Png);
-                        }
+                        SaveFormPng(form, Path.Combine(outDir, "ag_pc2_theme.png"));
+
+                        // Restore default dark/ocean cleanly
+                        engine.Settings.ThemeMode = "dark";
+                        engine.Settings.AccentPalette = "ocean";
+                        engine.SaveSettings();
                         form.Close();
                     }
                 }
@@ -163,6 +159,15 @@ namespace AeroGateDesktop
             {
                 Console.Error.WriteLine("SCREENSHOT_ERR: " + ex);
                 return 1;
+            }
+        }
+
+        private static void SaveFormPng(Form form, string path)
+        {
+            using (var bmp = new Bitmap(form.Width, form.Height))
+            {
+                form.DrawToBitmap(bmp, new Rectangle(0, 0, form.Width, form.Height));
+                bmp.Save(path, ImageFormat.Png);
             }
         }
     }

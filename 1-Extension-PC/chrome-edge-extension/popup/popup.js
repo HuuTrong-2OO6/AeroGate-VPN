@@ -709,11 +709,6 @@ chrome.storage.local.get([STORAGE_KEY, TERMS_LOCAL_KEY]).then((res) => {
       chrome.storage.local.set({ [TERMS_LOCAL_KEY]: true }).catch(() => {});
     }
     if (resp?.state) renderState(finalSt);
-    if (!finalSt.termsAccepted && !els.termsDialog.open) {
-      els.chkAcceptTerms.checked = false;
-      els.btnAcceptTerms.disabled = true;
-      els.termsDialog.showModal();
-    }
   });
 });
 

@@ -9,10 +9,14 @@
 
 Open-source **Xray-core v26.12.31** VPN supporting **VLESS / REALITY / Trojan / VMess / Shadowsocks / SOCKS5 / HTTP** across **29 popular countries on all 6 continents** (including Vietnam 🇻🇳), with instant country search and live multi-source node pools.
 
-> **📱💻 Ready-to-Install Apps Included!** See **[`APPS.md`](APPS.md)** or download directly below:
-> - **Windows Desktop App (VPN + DNS Changer, 1-file `.exe`, no Node.js):** [**⬇️ `AeroGateVPN-PC.exe`**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/download/v1.0.0/AeroGateVPN-PC.exe) *(guide: [`3-Desktop-PC/README.md`](3-Desktop-PC/README.md))*
-> - **Android App (Standalone APK):** [**⬇️ `AeroGateVPN-Android.apk`**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/download/v1.0.0/AeroGateVPN-Android.apk) *(guide: [`2-Android-APK/READSETUP-ANDROID.md`](2-Android-APK/READSETUP-ANDROID.md))*
-> - **Chrome / Edge Extension Installer:** [**⬇️ `AeroGate-VPNSetup.exe`**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/download/v1.0.0/AeroGate-VPNSetup.exe) | [**Portable ZIP**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/download/v1.0.0/AeroGateVPN-Extension-Windows.zip) *(guide: [`1-Extension-PC/READSETUP.md`](1-Extension-PC/READSETUP.md))*
+## ⬇️ Direct Downloads (1 Click — Latest v1.0.0)
+
+| Platform | Direct Download Link | Highlights |
+| :--- | :--- | :--- |
+| **💻 Windows PC Desktop App (`.exe`)** | [**⬇️ Download `AeroGateVPN-PC.exe`**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/latest/download/AeroGateVPN-PC.exe) | Standalone 1-file app (13.6 MB) — **VPN (29 Countries) + Windows DNS Changer + Light/Dark/Wallpaper Themes + Native Startup**. No Node.js or browser extension required. |
+| **📱 Android Phone App (`.apk`)** | [**⬇️ Download `AeroGateVPN-Android.apk`**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/latest/download/AeroGateVPN-Android.apk) | Standalone Android 10+ APK — embeds Xray-core v26.12.31 + `hev-socks5-tunnel`, 29 countries, search & Custom DNS. |
+
+*Looking for the Chrome/Edge Browser Extension edition?* Download [**`AeroGate-VPNSetup.exe`**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/latest/download/AeroGate-VPNSetup.exe) or [**`AeroGateVPN-Extension-Windows.zip`**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/latest/download/AeroGateVPN-Extension-Windows.zip) · See **[`APPS.md`](APPS.md)** for full details.
 
 ### Key Highlights
 - **Windows GUI Installer (`AeroGate-VPNSetup.exe`)**: One-click Setup Wizard with **MIT License & Terms acceptance**, **Custom DNS** (`1.1.1.1`, `8.8.8.8`, `AdGuard 94.140.14.14`, `Quad9 9.9.9.9`, or Custom IP), **Windows Background Service** (auto-start on logon), and optional **Windows System Proxy** (routes Steam Desktop, game launchers, Discord, Chrome & Edge).
