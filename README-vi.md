@@ -11,9 +11,10 @@
 - **7 ngôn ngữ giao diện**: English (mặc định), 中文 (简体), 日本語, 한국어, Tiếng Việt, Українська, Português (BR).
 
 ### Tải xuống trực tiếp (bản chính thức v1.0.0 — xem chi tiết tại [`APPS.md`](APPS.md))
-1. **App Android độc lập:** [**⬇️ Tải `AeroGateVPN-Android.apk`**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/download/v1.0.0/AeroGateVPN-Android.apk) — cài trực tiếp trên Android 10+, không cần PC (xem [`2-Android-APK/READSETUP-ANDROID.md`](2-Android-APK/READSETUP-ANDROID.md)).
-2. **Bộ cài Windows PC:** [**⬇️ Tải `AeroGate-VPNSetup.exe`**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/download/v1.0.0/AeroGate-VPNSetup.exe) — cài đặt tự động có DNS + Service chạy nền (hoặc bản nén [`AeroGateVPN-Extension-Windows.zip`](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/download/v1.0.0/AeroGateVPN-Extension-Windows.zip), xem [`1-Extension-PC/READSETUP.md`](1-Extension-PC/READSETUP.md)).
-3. Trang tất cả phiên bản: [GitHub Releases](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases).
+1. **App Windows PC độc lập (VPN + Đổi DNS, không cần Node.js/Extension):** [**⬇️ Tải `AeroGateVPN-PC.exe`**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/download/v1.0.0/AeroGateVPN-PC.exe) — 1 file duy nhất mở là dùng, có cả VPN 29 nước & Trình đổi DNS card mạng Windows (xem [`3-Desktop-PC/README.md`](3-Desktop-PC/README.md)).
+2. **App Android độc lập:** [**⬇️ Tải `AeroGateVPN-Android.apk`**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/download/v1.0.0/AeroGateVPN-Android.apk) — cài trực tiếp trên Android 10+, không cần PC (xem [`2-Android-APK/READSETUP-ANDROID.md`](2-Android-APK/READSETUP-ANDROID.md)).
+3. **Bản Extension Chrome / Edge:** [**⬇️ Tải `AeroGate-VPNSetup.exe`**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/download/v1.0.0/AeroGate-VPNSetup.exe) (hoặc ZIP [`AeroGateVPN-Extension-Windows.zip`](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/download/v1.0.0/AeroGateVPN-Extension-Windows.zip), xem [`1-Extension-PC/READSETUP.md`](1-Extension-PC/READSETUP.md)).
+4. Trang tất cả phiên bản: [GitHub Releases](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases).
 
 ### Giấy phép & Điều khoản
 Phát hành theo **[Giấy phép MIT](LICENSE)** — xem thêm **[Điều khoản sử dụng & Chính sách quyền riêng tư](TERMS_AND_PRIVACY.md)** và **[Giấy phép bên thứ ba](THIRD_PARTY_LICENSES.md)**.

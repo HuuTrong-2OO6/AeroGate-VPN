@@ -11,9 +11,10 @@
 - **内置 7 种界面语言**：English（默认）、中文 (简体)、日本語、한국어、Tiếng Việt、Українська、Português (BR)。
 
 ### 直接下载（v1.0.0 正式版 — 详情见 [`APPS.md`](APPS.md)）
-1. **Android 独立 App**：[**⬇️ 下载 `AeroGateVPN-Android.apk`**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/download/v1.0.0/AeroGateVPN-Android.apk) 直接安装即可使用（教程：[`2-Android-APK/READSETUP-ANDROID.md`](2-Android-APK/READSETUP-ANDROID.md)）。
-2. **Windows 电脑安装程序**：[**⬇️ 下载 `AeroGate-VPNSetup.exe`**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/download/v1.0.0/AeroGate-VPNSetup.exe) 双击按向导安装（或下载便携包 [`AeroGateVPN-Extension-Windows.zip`](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/download/v1.0.0/AeroGateVPN-Extension-Windows.zip)，参考 [`1-Extension-PC/READSETUP.md`](1-Extension-PC/READSETUP.md)）。
-3. 全部版本：[GitHub Releases](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases)。
+1. **Windows 独立桌面客户端（VPN + Windows DNS 切换，无需 Node.js/扩展）**：[**⬇️ 下载 `AeroGateVPN-PC.exe`**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/download/v1.0.0/AeroGateVPN-PC.exe)（说明：[`3-Desktop-PC/README.md`](3-Desktop-PC/README.md)）。
+2. **Android 独立 App**：[**⬇️ 下载 `AeroGateVPN-Android.apk`**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/download/v1.0.0/AeroGateVPN-Android.apk) 直接安装即可使用（教程：[`2-Android-APK/READSETUP-ANDROID.md`](2-Android-APK/READSETUP-ANDROID.md)）。
+3. **Windows 浏览器扩展安装程序**：[**⬇️ 下载 `AeroGate-VPNSetup.exe`**](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/download/v1.0.0/AeroGate-VPNSetup.exe)（或便携包 [`AeroGateVPN-Extension-Windows.zip`](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases/download/v1.0.0/AeroGateVPN-Extension-Windows.zip)，参考 [`1-Extension-PC/READSETUP.md`](1-Extension-PC/READSETUP.md)）。
+4. 全部版本：[GitHub Releases](https://github.com/HuuTrong-2OO6/AeroGate-VPN/releases)。
 
 ### 开源协议与条款
 本项目基于 **[MIT License](LICENSE)** 开源，使用前请阅读 **[使用条款与隐私政策](TERMS_AND_PRIVACY.md)** 及 **[第三方开源组件声明](THIRD_PARTY_LICENSES.md)**。
